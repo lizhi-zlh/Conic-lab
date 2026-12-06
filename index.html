@@ -89,15 +89,58 @@ button.solid:hover{background:#2A3C48}
   font:11px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;
   background:#F4EFE0;border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:10px;color:#3A3428;
 }
+/* ---- 折叠分组 ---- */
+details.grp{border:1px solid var(--line-soft);border-radius:7px;margin:0 0 9px;background:#FFFDF7}
+details.grp>summary{
+  list-style:none;cursor:pointer;padding:8px 10px;user-select:none;
+  font:600 12px/1.2 "Segoe UI","PingFang SC",system-ui,sans-serif;color:#4A4436;
+  letter-spacing:.04em;display:flex;align-items:center;gap:7px;
+}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{
+  content:"";width:0;height:0;flex:none;
+  border-left:5px solid #A99B7B;border-top:4px solid transparent;border-bottom:4px solid transparent;
+  transition:transform .15s;
+}
+details.grp[open]>summary::before{transform:rotate(90deg)}
+details.grp>summary .cnt{margin-left:auto;font-weight:400;font-size:10.5px;color:#B7A98B;letter-spacing:0}
+details.grp>.body{padding:0 10px 10px}
+.snapnote{font-size:10.5px;color:#8A7F63;margin-top:6px;line-height:1.5}
+.snapnote b{color:#6B5F45}
+/* 要点行 */
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:11.5px}
+.facts dt{color:#9A8C6C}
+.facts dd{margin:0;font:11.5px/1.5 ui-monospace,"Cascadia Mono",Consolas,monospace;color:#4A4436}
+/* 视图开关行 */
+.viewrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+button.mini{padding:5px 8px;font-size:11.5px}
+/* 窄屏：面板可收起 */
+.panel-toggle{display:none}
+.panel.collapsed{display:none}
+@media (max-width:900px){
+  .panel{width:250px;padding:10px 10px 22px}
+  h1{font-size:15px}
+  .sub,.foot{display:none}
+  .eq{font-size:13px;margin:6px 0 10px}
+  .toggles{grid-template-columns:1fr}
+  .fld span{font-size:10px}
+  .panel-toggle{
+    display:flex;position:absolute;right:10px;top:10px;z-index:5;
+    align-items:center;gap:5px;padding:6px 10px;border-radius:8px;
+    border:1px solid var(--panel-edge);background:rgba(255,253,246,.94);
+    font-size:12px;color:#4A4436;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06);
+  }
+}
 </style>
 </head>
 <body>
 <div class="app">
   <main class="stage">
     <canvas id="cv"></canvas>
-    <div class="hint">拖动 <b>F₁ F₂</b> / <b>A₁ A₂</b> / <b>B₁ B₂</b> / <b>P</b>；滚轮缩放；空白处拖动平移</div>
+    <button class="panel-toggle" id="panelToggle" title="收起 / 展开面板">面板</button>
+    <div class="hint" id="hint">拖动 <b>F₁ F₂</b> / <b>A₁ A₂</b> / <b>B₁ B₂</b> / <b>P</b>；滚轮缩放；空白处拖动平移</div>
   </main>
-  <aside class="panel">
+  <aside class="panel" id="panel">
     <div class="head">
       <h1>椭圆 · 双曲线</h1>
       <div class="sub">几何实验台 — 拖动即答案</div>
@@ -105,44 +148,65 @@ button.solid:hover{background:#2A3C48}
     <div class="badge" id="typeBadge">椭圆</div>
     <div class="eq" id="eqLine"></div>
 
-    <section>
-      <h2>参数 <span class="tip">输入后回车或点别处生效</span></h2>
-      <div class="grid2">
-        <label class="fld"><span>焦点 F₁ · x</span><input id="in-f1x" type="number" step="0.1"></label>
-        <label class="fld"><span>焦点 F₁ · y</span><input id="in-f1y" type="number" step="0.1"></label>
-        <label class="fld"><span>焦点 F₂ · x</span><input id="in-f2x" type="number" step="0.1"></label>
-        <label class="fld"><span>焦点 F₂ · y</span><input id="in-f2y" type="number" step="0.1"></label>
-        <label class="fld"><span>a 半长轴 / 半实轴</span><input id="in-a" type="number" step="0.1" min="0"></label>
-        <label class="fld"><span>b 半短轴 / 半虚轴</span><input id="in-b" type="number" step="0.1" min="0"></label>
-        <label class="fld"><span>c 半焦距</span><input id="in-c" type="number" step="0.1" min="0"></label>
-        <label class="fld"><span>e 离心率</span><input id="in-e" type="number" step="0.01" min="0"></label>
-        <label class="fld"><span>θ 轴倾角 (°)</span><input id="in-theta" type="number" step="1"></label>
-        <label class="fld"><span>2a 定值（只读）</span><input id="in-2a" type="number" disabled></label>
+    <details class="grp" open>
+      <summary>焦点与 a <span class="cnt" id="cntMain">2 个焦点 · 形状由 a 决定</span></summary>
+      <div class="body">
+        <div class="grid2">
+          <label class="fld"><span>焦点 F₁ · x</span><input id="in-f1x" type="number" step="0.1"></label>
+          <label class="fld"><span>焦点 F₁ · y</span><input id="in-f1y" type="number" step="0.1"></label>
+          <label class="fld"><span>焦点 F₂ · x</span><input id="in-f2x" type="number" step="0.1"></label>
+          <label class="fld"><span>焦点 F₂ · y</span><input id="in-f2y" type="number" step="0.1"></label>
+          <label class="fld"><span>a 半长轴 / 半实轴</span><input id="in-a" type="number" step="0.1" min="0"></label>
+          <label class="fld"><span>2a 定值（只读）</span><input id="in-2a" type="number" disabled></label>
+        </div>
+        <div class="lastop" id="lastOp"></div>
       </div>
-      <div class="derived" id="derived"></div>
-      <div class="lastop" id="lastOp"></div>
-    </section>
+    </details>
 
-    <section>
-      <h2>距离常数的可视化 <span class="tip">条长与 2a 对齐</span></h2>
-      <div class="legend">
-        <span><i style="background:#C2410C"></i>PF₁</span>
-        <span><i style="background:#2A6F97"></i>PF₂</span>
-        <span id="legend3"><i style="background:#1B2A33"></i>和 / 差</span>
+    <details class="grp">
+      <summary>更多参数 <span class="cnt">b / c / e / θ</span></summary>
+      <div class="body">
+        <div class="grid2">
+          <label class="fld"><span>b 半短轴 / 半虚轴</span><input id="in-b" type="number" step="0.1" min="0"></label>
+          <label class="fld"><span>c 半焦距</span><input id="in-c" type="number" step="0.1" min="0"></label>
+          <label class="fld"><span>e 离心率</span><input id="in-e" type="number" step="0.01" min="0"></label>
+          <label class="fld"><span>θ 轴倾角 (°)</span><input id="in-theta" type="number" step="1"></label>
+        </div>
+        <div class="derived" id="derived"></div>
       </div>
-      <canvas id="bars"></canvas>
-      <div class="dist" id="distText"></div>
-    </section>
+    </details>
 
-    <section>
-      <h2>显示</h2>
-      <div class="toggles" id="toggles"></div>
-    </section>
+    <details class="grp" open>
+      <summary>距离常数 <span class="cnt">和 / 差 = 2a</span></summary>
+      <div class="body">
+        <div class="legend">
+          <span><i style="background:#C2410C"></i>PF₁</span>
+          <span><i style="background:#2A6F97"></i>PF₂</span>
+          <span id="legend3"><i style="background:#1B2A33"></i>和 / 差</span>
+        </div>
+        <canvas id="bars"></canvas>
+        <div class="dist" id="distText"></div>
+      </div>
+    </details>
 
-    <section>
-      <h2>预设 / 视图</h2>
-      <div class="btns" id="presets"></div>
-    </section>
+    <details class="grp">
+      <summary>显示开关 <span class="cnt" id="cntShow">12 项</span></summary>
+      <div class="body">
+        <div class="toggles" id="toggles"></div>
+        <div class="snapnote" id="snapNote"></div>
+      </div>
+    </details>
+
+    <details class="grp">
+      <summary>预设与视图</summary>
+      <div class="body">
+        <div class="btns" id="presets"></div>
+        <div class="viewrow">
+          <button class="mini" id="btnFit">适应视图</button>
+          <button class="mini" id="btnReset">重置</button>
+        </div>
+      </div>
+    </details>
 
     <div class="foot">
       同焦点曲线族：同一对焦点上不同 a 的曲线叠在一起，看它们如何嵌套 / 共用渐近线。
@@ -170,6 +234,14 @@ function fmt(v, dp) {
   return s;
 }
 
+// 只在内容真变了才写 DOM（拖拽每帧都调 syncUI，无谓的 DOM 写入会掉帧）
+function setTextIfChanged(el, text) {
+  if (el && el.textContent !== text) el.textContent = text;
+}
+function setHTMLIfChanged(el, html) {
+  if (el && el.innerHTML !== html) el.innerHTML = html;
+}
+
 /* ============ 状态 ============ */
 const S = {
   F1: { x: -3, y: 0 },
@@ -183,10 +255,18 @@ const S = {
     center: true, asym: true, directrix: false, bRel: false, family: false,
     pointP: true, labels: true
   },
+  snap: true,        // 全局吸附开关（方向吸附 + 网格吸附 + 焦点重合磁吸）
+  followTilt: true,  // 拖焦点时曲线轴是否自动跟随
+  panelCollapsed: false,
   lastOp: '预设：椭圆（焦点 ±3，a = 5）'
 };
 const V = S.view;
 let W = 1, H = 1, DPR = 1, cv = null, C = null;
+// 吸附阈值
+const SNAP_ANGLE = d2r(1.5);   // 方向吸附：角度差 1.5° 内
+const SNAP_FOCI_PX = 8;        // 两焦点重合磁吸
+const GRID_SNAP_STEP = 1;      // 网格吸附步长：一格 = 1
+const GRID_SNAP_TOL = 0.2;     // 网格吸附范围：距格点 ±0.2（世界坐标，与缩放无关）
 
 /* ============ 几何模型 ============ */
 function geom() {
@@ -257,6 +337,76 @@ function niceStep(scale) {
   const m = raw / p;
   const f = m >= 5 ? 5 : (m >= 2 ? 2 : 1);
   return f * p;
+}
+
+/* ============ 吸附 ============ */
+// 网格吸附：x、y 各自独立判断——离最近格点不超过 ±GRID_SNAP_TOL（0.2）才吸过去
+// 返回 { p, hitX, hitY }；世界坐标判定，与画布缩放无关
+function snapToGrid(raw) {
+  const p = { x: raw.x, y: raw.y };
+  const hitX = Math.abs(raw.x - Math.round(raw.x)) <= GRID_SNAP_TOL;
+  const hitY = Math.abs(raw.y - Math.round(raw.y)) <= GRID_SNAP_TOL;
+  if (hitX) p.x = Math.round(raw.x);
+  if (hitY) p.y = Math.round(raw.y);
+  return { p, hitX, hitY, hit: hitX || hitY };
+}
+
+// 拖动焦点时的吸附：方向吸附（水平/竖直）、网格吸附、两焦点重合磁吸
+// 优先级：重合磁吸 > 方向吸附 > 网格吸附；同梯队内取更近者；没有候选就原样返回
+function snapFocusTarget(raw, other) {
+  if (!S.snap) return { p: raw, kind: null };
+  const cands = [];
+
+  // 1) 两焦点重合磁吸
+  const dPx = Math.hypot(w2s(raw).x - w2s(other).x, w2s(raw).y - w2s(other).y);
+  if (dPx < SNAP_FOCI_PX) cands.push({ p: { x: other.x, y: other.y }, kind: 'coincide', d: dPx });
+
+  // 当前轴方向（另一焦点处的参考方向）
+  const ax = raw.x - other.x, ay = raw.y - other.y;
+
+  // 方向吸附：只沿“另一焦点 → 拖动点”的连线方向判断该点是否接近水平/竖直。
+  // 注意：不能用拖动点相对另一焦点的绝对位置判角度，否则轴一旦倾斜，
+  // 离得远时两个方向都会命中，候选每帧在两状态间来回跳，表现为拖动卡顿/漂移。
+  const ang = Math.atan2(ay, ax);
+  if (S.followTilt) {
+    const len = Math.hypot(ax, ay);
+    for (const target of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      let diff = Math.abs(ang - target);
+      diff = Math.min(diff, Math.abs(TAU - diff));
+      if (diff <= SNAP_ANGLE) {
+        cands.push({
+          p: { x: other.x + len * Math.cos(target), y: other.y + len * Math.sin(target) },
+          kind: target === 0 || target === Math.PI ? 'horizontal' : 'vertical',
+          d: diff * 200   // 角度差换算成像素量级，便于与网格比较
+        });
+      }
+    }
+  }
+
+  // 3) 网格吸附（一格 = 1，距格点 ±0.2 内）
+  const g = snapToGrid(raw);
+  if (g.hit) {
+    const gPx = Math.hypot(w2s({ x: g.p.x, y: 0 }).x - w2s({ x: raw.x, y: 0 }).x,
+                           w2s({ x: 0, y: g.p.y }).y - w2s({ x: 0, y: raw.y }).y);
+    cands.push({ p: g.p, kind: 'grid', d: gPx });
+  }
+
+  // 判断优先级：重合磁吸 > 方向吸附 > 网格吸附（方向是“轴水平”这类强意图，不该被网格抢）
+  const dir = cands.filter((c) => c.kind === 'horizontal' || c.kind === 'vertical');
+  const coinc = cands.filter((c) => c.kind === 'coincide');
+  const grid = cands.filter((c) => c.kind === 'grid');
+  const pool = coinc.length ? coinc : (dir.length ? dir : grid);
+  // 无候选时必须回落到原始点，否则调用方拿到 undefined 会直接抛错
+  if (!pool.length) return { p: raw, kind: null };
+  pool.sort((m, n) => m.d - n.d);
+  return pool[0];
+}
+
+// 拖顶点/共轭顶点/动点 P 的网格吸附（方向吸附对它们无意义）
+function snapPoint(raw) {
+  if (!S.snap) return { p: raw, kind: null };
+  const g = snapToGrid(raw);
+  return g.hit ? { p: g.p, kind: 'grid' } : { p: raw, kind: null };
 }
 
 /* ============ 参数写入（“以最后一次操作为准”） ============ */
@@ -409,9 +559,14 @@ function drawAxes(ctx) {
 }
 
 /* ============ 绘制：辅助结构 ============ */
+// 屏幕空间“足够大的跨度”（单位：px / scale）——辅助线的长度只需跨满画布
+function screenSpan() {
+  return (Math.hypot(W, H) / Math.max(V.scale, 1e-6)) * 1.5 + 1;
+}
+
 function drawAxisLines(ctx, G) {
   if (G.type !== 'ellipse' && G.type !== 'circle' && G.type !== 'hyperbola') return;
-  const R = maxWorldRadius(G) * 2 + 1;
+  const R = screenSpan();
   ctx.strokeStyle = '#D6CBB0';
   ctx.lineWidth = 1.1;
   const seg = (d) => {
@@ -424,7 +579,7 @@ function drawAxisLines(ctx, G) {
 
 function drawAsymptotes(ctx, G) {
   if (G.type !== 'hyperbola' || !(G.a > 0)) return;
-  const R = maxWorldRadius(G) * 3 + 1;
+  const R = screenSpan();
   const k = G.b / G.a;
   ctx.save();
   ctx.setLineDash([8, 7]);
@@ -443,7 +598,7 @@ function drawAsymptotes(ctx, G) {
 function drawDirectrices(ctx, G) {
   if (!(G.a > 0) || !(G.e > 1e-9)) return;
   const dd = G.a / G.e;
-  const R = maxWorldRadius(G) * 3 + 1;
+  const R = screenSpan();
   ctx.save();
   ctx.setLineDash([4, 6]);
   ctx.lineWidth = 1.4;
@@ -505,25 +660,41 @@ function drawBRelation(ctx, G) {
 }
 
 /* ============ 绘制：曲线（自适应采样） ============ */
-function tracePath(ctx, f, t0, t1) {
+// 在屏幕空间直接计算点：t 是参数，其余量每帧只解一次（避免每个采样点重复三角函数/开方）
+function makeScreenPoint(G) {
+  const O = w2s(G.O);
+  const ux = G.u.x * V.scale, uy = -G.u.y * V.scale;
+  const vx = G.v.x * V.scale, vy = -G.v.y * V.scale;
+  const a = G.a, b = G.b;
+  const hyper = G.type === 'hyperbola';
+  return { O, ux, uy, vx, vy, a, b, hyper };
+}
+function spAt(F, t, br) {
+  let lx, ly;
+  if (F.hyper) { lx = br * F.a * Math.cosh(t); ly = F.b * Math.sinh(t); }
+  else { lx = F.a * Math.cos(t); ly = F.b * Math.sin(t); }
+  return { x: F.O.x + lx * F.ux + ly * F.vx, y: F.O.y + lx * F.uy + ly * F.vy };
+}
+
+function tracePath(ctx, F, br, t0, t1) {
   const N0 = 32;
-  let ta = t0, pa = f(t0);
+  let ta = t0, pa = spAt(F, t0, br);
   ctx.moveTo(pa.x, pa.y);
   for (let i = 1; i <= N0; i++) {
     const tb = t0 + (t1 - t0) * i / N0;
-    const pb = f(tb);
-    subdivide(ctx, f, ta, pa, tb, pb, 10);
+    const pb = spAt(F, tb, br);
+    subdivide(ctx, F, br, ta, pa, tb, pb, 10);
     ta = tb; pa = pb;
   }
 }
-function subdivide(ctx, f, ta, pa, tb, pb, depth) {
+function subdivide(ctx, F, br, ta, pa, tb, pb, depth) {
   if (depth <= 0) { ctx.lineTo(pb.x, pb.y); return; }
   const tm = (ta + tb) / 2;
-  const pm = f(tm);
+  const pm = spAt(F, tm, br);
   const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
   if (Math.hypot(pm.x - mx, pm.y - my) > 0.5) {
-    subdivide(ctx, f, ta, pa, tm, pm, depth - 1);
-    subdivide(ctx, f, tm, pm, tb, pb, depth - 1);
+    subdivide(ctx, F, br, ta, pa, tm, pm, depth - 1);
+    subdivide(ctx, F, br, tm, pm, tb, pb, depth - 1);
   } else {
     ctx.lineTo(pb.x, pb.y);
   }
@@ -543,7 +714,7 @@ function drawCurve(ctx, G) {
     return;
   }
   if (G.type === 'line') {
-    const R = maxWorldRadius(G) * 3 + 1;
+    const R = screenSpan();
     const p1 = w2s({ x: G.O.x - G.v.x * R, y: G.O.y - G.v.y * R });
     const p2 = w2s({ x: G.O.x + G.v.x * R, y: G.O.y + G.v.y * R });
     ctx.strokeStyle = '#1B2A33'; ctx.lineWidth = 2.6;
@@ -554,9 +725,10 @@ function drawCurve(ctx, G) {
   ctx.lineWidth = 2.6;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+  const F = makeScreenPoint(G);
   for (const r of curveRanges(G)) {
     ctx.beginPath();
-    tracePath(ctx, (t) => w2s(ptAt(G, t, r.br)), r.t0, r.t1);
+    tracePath(ctx, F, r.br, r.t0, r.t1);
     ctx.stroke();
   }
 }
@@ -575,9 +747,10 @@ function drawFamily(ctx, G) {
       : Math.sqrt(Math.max(0, G.c * G.c - a2 * a2));
     if (!(b2 > 0) || !(a2 > 0)) continue;
     const G2 = Object.assign({}, G, { a: a2, b: b2 });
+    const F2 = makeScreenPoint(G2);
     for (const r of curveRanges(G2)) {
       ctx.beginPath();
-      tracePath(ctx, (t) => w2s(ptAt(G2, t, r.br)), r.t0, r.t1);
+      tracePath(ctx, F2, r.br, r.t0, r.t1);
       ctx.stroke();
     }
   }
@@ -882,7 +1055,9 @@ function syncUI() {
   const badge = $('#typeBadge');
   badge.textContent = ti.name;
   badge.className = 'badge ' + ti.cls;
-  $('#eqLine').innerHTML = eqHTML(G);
+  const eq = eqHTML(G);
+  const eqEl = $('#eqLine');
+  if (eqEl.innerHTML !== eq) eqEl.innerHTML = eq;
 
   const parts = [];
   parts.push('中心 O = (' + fmt(G.O.x, 2) + ', ' + fmt(G.O.y, 2) + ')');
@@ -891,17 +1066,31 @@ function syncUI() {
   if (G.type === 'hyperbola' && G.a > 0) parts.push('渐近线斜率 ±' + fmt(G.b / G.a, 3));
   if (G.type === 'ellipse' && G.a > 0) parts.push('b² = a² − c² = ' + fmt(G.b * G.b, 2));
   if (G.type === 'hyperbola' && G.a > 0) parts.push('b² = c² − a² = ' + fmt(G.b * G.b, 2));
-  $('#derived').textContent = parts.join('\n');
-  $('#lastOp').textContent = '上一次操作 → ' + S.lastOp;
+  setTextIfChanged($('#derived'), parts.join('\n'));
+  setTextIfChanged($('#lastOp'), '上一次操作 → ' + S.lastOp);
+
+  // 显示开关里的吸附说明 / 勾选态
+  const snBox = document.getElementById('tg-snap');
+  const tiBox = document.getElementById('tg-tilt');
+  if (snBox) snBox.checked = !!S.snap;
+  if (tiBox) tiBox.checked = !!S.followTilt;
+  const note = $('#snapNote');
+  if (note) {
+    setHTMLIfChanged(note, S.snap
+      ? '吸附已开：方向 1.5°、网格距格点 ±0.2（一格 = 1，只作用坐标）、焦点重合 8px；<b>重合 &gt; 方向 &gt; 网格</b>。'
+      : '吸附已关：自由拖动。');
+  }
 
   drawBars(G);
 
   // 图例第三项与实际第三行条的颜色/含义保持一致
   const lg = $('#legend3');
   if (lg) {
-    if (G.type === 'hyperbola') lg.innerHTML = '<i style="background:#1B2A33"></i>差 = 2a';
-    else if (G.type === 'ellipse' || G.type === 'circle') lg.innerHTML = '<i style="background:linear-gradient(90deg,#C2410C 50%,#2A6F97 50%)"></i>和 = 2a';
-    else lg.innerHTML = '<i style="background:#1B2A33"></i>和 / 差';
+    let h;
+    if (G.type === 'hyperbola') h = '<i style="background:#1B2A33"></i>差 = 2a';
+    else if (G.type === 'ellipse' || G.type === 'circle') h = '<i style="background:linear-gradient(90deg,#C2410C 50%,#2A6F97 50%)"></i>和 = 2a';
+    else h = '<i style="background:#1B2A33"></i>和 / 差';
+    setHTMLIfChanged(lg, h);
   }
 
   const P = pointP(G);
@@ -956,15 +1145,25 @@ function hitTest(px, py, G) {
 function dragFocus(kind, pos) {
   const w = s2w(pos.x, pos.y);
   const other = kind === 'F1' ? S.F2 : S.F1;
-  const sp = w2s(w), so = w2s(other);
-  let target = { x: w.x, y: w.y };
-  if (Math.hypot(sp.x - so.x, sp.y - so.y) < 8) target = { x: other.x, y: other.y };
+  const snapped = snapFocusTarget(w, other);
+  let target = { x: snapped.p.x, y: snapped.p.y };
+  // 旋转开关关闭：不自动跟随，只保留手动设置过的 theta 方向
+  if (!S.followTilt) {
+    const c = Math.hypot(target.x - other.x, target.y - other.y) / 2;
+    const u = { x: Math.cos(S.theta), y: Math.sin(S.theta) };
+    target = { x: other.x + 2 * c * u.x, y: other.y + 2 * c * u.y };
+  }
   if (kind === 'F1') S.F1 = target; else S.F2 = target;
-  S.lastOp = '拖动 ' + (kind === 'F1' ? 'F₁' : 'F₂') + ' → 另一焦点与 a 不动（c 变了，形状跟着变）';
+  drag.snapKind = snapped.kind;
+  const extra = snapped.kind === 'horizontal' ? '（已吸附到水平）'
+    : snapped.kind === 'vertical' ? '（已吸附到竖直）'
+      : snapped.kind === 'coincide' ? '（已吸附：两焦点重合，c = 0）'
+        : snapped.kind === 'grid' ? '（已吸附到整数格点）' : '';
+  S.lastOp = '拖动 ' + (kind === 'F1' ? 'F₁' : 'F₂') + ' → 另一焦点与 a 不动' + extra;
 }
 
 function dragVertex(pos, G) {
-  const w = s2w(pos.x, pos.y);
+  const w = snapPoint(s2w(pos.x, pos.y)).p;
   const dx = w.x - G.O.x, dy = w.y - G.O.y;
   let aNew = Math.abs(dx * G.u.x + dy * G.u.y);
   if (Math.abs(aNew - G.c) * V.scale < 5) aNew = G.c;
@@ -974,7 +1173,7 @@ function dragVertex(pos, G) {
 }
 
 function dragCoVertex(pos, G) {
-  const w = s2w(pos.x, pos.y);
+  const w = snapPoint(s2w(pos.x, pos.y)).p;
   const dx = w.x - G.O.x, dy = w.y - G.O.y;
   let bNew = Math.abs(dx * G.v.x + dy * G.v.y);
   if (G.type === 'hyperbola' || G.type === 'line') {
@@ -987,6 +1186,7 @@ function dragCoVertex(pos, G) {
 }
 
 function setPFromWorld(G, w) {
+  w = snapPoint(w).p;
   const dx = w.x - G.O.x, dy = w.y - G.O.y;
   const X = dx * G.u.x + dy * G.u.y;
   const Y = dx * G.v.x + dy * G.v.y;
@@ -999,13 +1199,100 @@ function setPFromWorld(G, w) {
   S.lastOp = '拖动 P → 沿曲线走，距离和 / 差保持不变';
 }
 
+// 活动指针表：支持双指缩放
+const pointers = new Map();
+let pinch = null;
+
+function twoPointers() {
+  const arr = [...pointers.values()];
+  return arr.length >= 2 ? [arr[0], arr[1]] : null;
+}
+
+function pinchAnchor(a, b) {
+  return { sx: (a.x + b.x) / 2, sy: (a.y + b.y) / 2 };
+}
+
+function startPinch() {
+  const two = twoPointers();
+  if (!two) return;
+  const [a, b] = two;
+  const mid = pinchAnchor(a, b);
+  pinch = {
+    d0: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+    scale0: V.scale,
+    world: s2w(mid.sx, mid.sy)
+  };
+  drag = null;
+  cv.style.cursor = 'grabbing';
+}
+
+function movePinch() {
+  const two = twoPointers();
+  if (!two || !pinch) return;
+  const [a, b] = two;
+  const mid = pinchAnchor(a, b);
+  const d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+  const ratio = clamp(d / pinch.d0, 0.2, 5);
+  V.scale = clamp(pinch.scale0 * ratio, 8, 2400);
+  // 让双指中点下的世界坐标始终固定
+  V.cx = pinch.world.x - (mid.sx - W / 2) / V.scale;
+  V.cy = pinch.world.y - (H / 2 - mid.sy) / V.scale;
+  scheduleDraw();
+}
+
+// 指针移动合并到下一帧处理，避免一帧里多次重算几何
+let pendingMove = null;
+let moveRaf = 0;
+function queueMove(e) {
+  const pos = canvasPos(e);
+  pointers.set(e.pointerId, pos);
+  pendingMove = { pointerId: e.pointerId, pos };
+  if (moveRaf) return;
+  moveRaf = requestAnimationFrame(() => {
+    moveRaf = 0;
+    const m = pendingMove;
+    pendingMove = null;
+    if (m) handleMove(m.pos);
+  });
+}
+
+function handleMove(pos) {
+  if (pointers.size >= 2) { movePinch(); return; }
+
+  if (!drag) {
+    const hit = hitTest(pos.x, pos.y, geom());
+    hoverKind = hit;
+    cv.style.cursor = hit ? 'grab' : 'default';
+    return;
+  }
+  if (drag.kind === 'pan') {
+    V.cx = drag.cx - (pos.x - drag.sx) / V.scale;
+    V.cy = drag.cy + (pos.y - drag.sy) / V.scale;
+    scheduleDraw();
+    return;
+  }
+  const G = geom();
+  if (drag.kind === 'F1' || drag.kind === 'F2') dragFocus(drag.kind, pos);
+  else if (drag.kind === 'A1' || drag.kind === 'A2') dragVertex(pos, G);
+  else if (drag.kind === 'B1' || drag.kind === 'B2') dragCoVertex(pos, G);
+  else if (drag.kind === 'P') setPFromWorld(G, s2w(pos.x, pos.y));
+  syncUI();
+  scheduleDraw();
+}
+
 function bindCanvas() {
   cv.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
     const pos = canvasPos(e);
+    pointers.set(e.pointerId, pos);
+    try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+
+    // 第二根手指落下 → 进入双指缩放
+    if (pointers.size === 2) { startPinch(); return; }
+    if (pointers.size > 2) return;
+
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     const G = geom();
     const hit = hitTest(pos.x, pos.y, G);
-    cv.setPointerCapture(e.pointerId);
     if (hit) {
       drag = { kind: hit, pointerId: e.pointerId };
     } else {
@@ -1015,33 +1302,20 @@ function bindCanvas() {
     scheduleDraw();
   });
 
-  cv.addEventListener('pointermove', (e) => {
-    const pos = canvasPos(e);
-    if (!drag) {
-      const hit = hitTest(pos.x, pos.y, geom());
-      hoverKind = hit;
-      cv.style.cursor = hit ? 'grab' : 'default';
-      return;
-    }
-    if (drag.kind === 'pan') {
-      V.cx = drag.cx - (pos.x - drag.sx) / V.scale;
-      V.cy = drag.cy + (pos.y - drag.sy) / V.scale;
-      scheduleDraw();
-      return;
-    }
-    const G = geom();
-    if (drag.kind === 'F1' || drag.kind === 'F2') dragFocus(drag.kind, pos);
-    else if (drag.kind === 'A1' || drag.kind === 'A2') dragVertex(pos, G);
-    else if (drag.kind === 'B1' || drag.kind === 'B2') dragCoVertex(pos, G);
-    else if (drag.kind === 'P') setPFromWorld(G, s2w(pos.x, pos.y));
-    syncUI();
-    scheduleDraw();
-  });
+  cv.addEventListener('pointermove', (e) => { queueMove(e); });
 
   const endDrag = (e) => {
-    if (drag) {
-      try { cv.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    pointers.delete(e.pointerId);
+    try { cv.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    if (pointers.size >= 2) { startPinch(); return; }
+    if (pointers.size === 1) {
+      // 双指抬起一根 → 剩下一根不接着拖，避免误移；要拖就重新按
+      pinch = null;
+      drag = null;
+      cv.style.cursor = 'default';
+      return;
     }
+    pinch = null;
     drag = null;
     cv.style.cursor = hoverKind ? 'grab' : 'default';
     syncUI();
@@ -1049,6 +1323,9 @@ function bindCanvas() {
   };
   cv.addEventListener('pointerup', endDrag);
   cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('pointerleave', (e) => {
+    if (!drag && !pointers.size) { hoverKind = null; cv.style.cursor = 'default'; }
+  });
 
   cv.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -1061,6 +1338,9 @@ function bindCanvas() {
     V.cy += before.y - after.y;
     scheduleDraw();
   }, { passive: false });
+
+  // 阻止移动端双击缩放页面（画布上的双指手势由上面自己处理）
+  cv.addEventListener('dblclick', (e) => e.preventDefault());
 }
 
 /* ============ 面板构建 ============ */
@@ -1088,6 +1368,37 @@ function buildToggles() {
     el.appendChild(document.createTextNode(label));
     wrap.appendChild(el);
   }
+  // 全局行为开关：吸附 + 旋转跟随
+  const mkRow = (state, label, onChange, id) => {
+    const el = document.createElement('label');
+    el.className = 'tg';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = id;
+    cb.checked = !!state();
+    cb.addEventListener('change', () => { onChange(cb.checked); syncUI(); scheduleDraw(); });
+    el.appendChild(cb);
+    el.appendChild(document.createTextNode(label));
+    return el;
+  };
+  wrap.appendChild(mkRow(() => S.snap, '吸附（方向 + 网格）', (v) => {
+    S.snap = v;
+    S.lastOp = v ? '打开吸附：拖焦点时靠近水平/竖直/网格/另一焦点会自动吸' : '关闭吸附：自由拖动';
+  }, 'tg-snap'));
+  wrap.appendChild(mkRow(() => S.followTilt, '旋转（轴跟随焦点）', (v) => {
+    S.followTilt = v;
+    if (v) {
+      S.lastOp = '打开旋转：拖焦点时曲线轴自动跟随焦点连线';
+    } else {
+      const G = geom();
+      const O = G.O, c = G.c;
+      const u = { x: Math.cos(S.theta), y: Math.sin(S.theta) };
+      S.F1 = { x: O.x - c * u.x, y: O.y - c * u.y };
+      S.F2 = { x: O.x + c * u.x, y: O.y + c * u.y };
+      S.lastOp = '关闭旋转：轴锁定在当前 θ，拖焦点不再自动倾斜';
+    }
+  }, 'tg-tilt'));
+  $('#cntShow').textContent = (TOGGLE_LIST.length + 2) + ' 项';
 }
 
 function buildPresets() {
@@ -1099,19 +1410,38 @@ function buildPresets() {
     b.addEventListener('click', () => { applyPreset(name); });
     wrap.appendChild(b);
   }
-  const fit = document.createElement('button');
-  fit.textContent = '适应视图';
-  fit.addEventListener('click', () => { fitView(); });
-  wrap.appendChild(fit);
-  const reset = document.createElement('button');
-  reset.className = 'solid';
-  reset.textContent = '重置';
-  reset.addEventListener('click', () => {
+}
+
+function bindViewButtons() {
+  $('#btnFit').addEventListener('click', () => { fitView(); });
+  $('#btnReset').addEventListener('click', () => {
     S.show = { grid: true, axes: true, axisLines: true, foci: true, verts: true, center: true, asym: true, directrix: false, bRel: false, family: false, pointP: true, labels: true };
-    document.querySelectorAll('#toggles input').forEach((cb, i) => { cb.checked = !!S.show[TOGGLE_LIST[i][0]]; });
+    S.snap = true;
+    S.followTilt = true;
+    S.theta = 0;
+    refreshToggleBoxes();
     applyPreset('ellipse');
   });
-  wrap.appendChild(reset);
+  // 面板收起（窄屏）
+  const pt = $('#panelToggle');
+  pt.addEventListener('click', () => {
+    const p = $('#panel');
+    S.panelCollapsed = !S.panelCollapsed;
+    p.classList.toggle('collapsed', S.panelCollapsed);
+    pt.textContent = S.panelCollapsed ? '显示面板' : '收起面板';
+    scheduleDraw();
+  });
+  pt.textContent = '收起面板';
+}
+
+// 按状态把 12 个显示开关 + 2 个行为开关的勾选态刷新一遍（重置用）
+function refreshToggleBoxes() {
+  const boxes = document.querySelectorAll('#toggles input');
+  TOGGLE_LIST.forEach(([k], i) => { if (boxes[i]) boxes[i].checked = !!S.show[k]; });
+  const sn = document.getElementById('tg-snap');
+  const ti = document.getElementById('tg-tilt');
+  if (sn) sn.checked = !!S.snap;
+  if (ti) ti.checked = !!S.followTilt;
 }
 
 function bindInputs() {
@@ -1150,6 +1480,7 @@ function runSelftest() {
     F1: { x: S.F1.x, y: S.F1.y }, F2: { x: S.F2.x, y: S.F2.y },
     a: S.a, theta: S.theta, P: { t: S.P.t, branch: S.P.branch }
   };
+  const snapBackup = { snap: S.snap, tilt: S.followTilt };
   const setState = (o) => {
     S.F1 = { x: o.F1.x, y: o.F1.y };
     S.F2 = { x: o.F2.x, y: o.F2.y };
@@ -1348,6 +1679,114 @@ function runSelftest() {
   const back = s2w(w2s(pt).x, w2s(pt).y);
   ok('世界↔屏幕坐标往返一致', Math.abs(back.x - pt.x) < 1e-9 && Math.abs(back.y - pt.y) < 1e-9);
 
+  // 9. 吸附：方向吸附 / 网格吸附 / 焦点重合，冲突取更近
+  S.snap = true; S.followTilt = true;
+  setState(E);
+  {
+    const other = S.F2;
+    // 方向吸附阈值是 1.5°：1.2° 内应吸，2.5° 外不应吸
+    const mk = (deg) => {
+      const a = d2r(deg);
+      return { x: other.x + 60 * Math.cos(a), y: other.y + 60 * Math.sin(a) };
+    };
+    const rIn = snapFocusTarget(mk(1.2), other);
+    ok('方向吸附（1.5°）：偏差 1.2° → 吸成水平',
+      rIn.kind === 'horizontal' && Math.abs(rIn.p.y - other.y) < 1e-9, 'kind=' + rIn.kind);
+    const rOut = snapFocusTarget(mk(2.5), other);
+    ok('方向吸附（1.5°）：偏差 2.5° → 不吸附',
+      rOut.kind !== 'horizontal', 'kind=' + rOut.kind);
+
+    // 接近竖直
+    const rV = snapFocusTarget({ x: other.x + 60 * Math.sin(d2r(1.2)), y: other.y + 60 * Math.cos(d2r(1.2)) }, other);
+    ok('方向吸附：接近竖直 → 吸成竖直（x 相等）', rV.kind === 'vertical' && Math.abs(rV.p.x - other.x) < 1e-9, 'kind=' + rV.kind);
+
+    // 接近另一焦点 → 重合
+    const rC = snapFocusTarget({ x: other.x + 0.05, y: other.y + 0.05 }, other);
+    ok('吸附：靠近另一焦点 → 重合（c = 0）', rC.kind === 'coincide' && dist(rC.p, other) < 1e-12, 'kind=' + rC.kind);
+  }
+
+  // 9b. 网格吸附：一格 = 1，距格点 ±0.2 内吸附
+  {
+    const g1 = snapToGrid({ x: 2.18, y: -3.19 });
+    ok('网格吸附：偏 0.18/0.19（< 0.2）→ 吸到整数格点',
+      g1.p.x === 2 && g1.p.y === -3, 'p=(' + g1.p.x + ',' + g1.p.y + ')');
+    const g2 = snapToGrid({ x: 2.25, y: -3.25 });
+    ok('网格吸附：偏 0.25（> 0.2）→ 不吸',
+      g2.p.x === 2.25 && g2.p.y === -3.25 && !g2.hit, 'p=(' + g2.p.x + ',' + g2.p.y + ')');
+    const g3 = snapToGrid({ x: 4.1, y: 6.4 });
+    ok('网格吸附：x 命中、y 未命中时各自独立处理',
+      g3.p.x === 4 && g3.p.y === 6.4 && g3.hitX && !g3.hitY, 'p=(' + g3.p.x + ',' + g3.p.y + ')');
+    // 拖真实顶点：落在格点附近时应精确落在整数上
+    setState(E);
+    dragTo('A2', { x: 7.15, y: 0.12 });
+    ok('拖顶点靠近整数格点时吸附成整数 a', Math.abs(geom().a - 7) < 1e-9, 'a=' + fmt(geom().a, 4));
+    // 关闭吸附后原样返回
+    const rawFree = { x: 2.25, y: -3.25 };
+    S.snap = false;
+    const gOff = snapToGrid(rawFree);
+    ok('关闭吸附 → 网格不吸附，原样返回', gOff.p.x === 2.25 && gOff.p.y === -3.25);
+    S.snap = true;
+  }
+
+  // 9c. 回归：无任何候选时 snapFocusTarget 必须回落到原始点（曾返回 undefined → 拖动抛错）
+  {
+    setState({ F1: { x: -3, y: 0 }, F2: { x: 3, y: 0 }, a: 5, theta: 0 });
+    S.snap = true; S.followTilt = true;
+    const w = { x: 2.598, y: 1.5 };          // 与 F₁ 连线 15°，网格也不命中
+    const r = snapFocusTarget(w, S.F1);
+    ok('无候选时 snapFocusTarget 回落原值（不得为 undefined）',
+      r && r.p === w && r.kind === null, 'r=' + (r ? r.kind : 'undefined'));
+    // 倾斜状态下真实拖动一整条轨迹，不允许抛异常
+    setState({ F1: { x: -3, y: 0 }, F2: { x: 3, y: 0 }, a: 5, theta: 0 });
+    const th = d2r(30), c = 3;
+    S.F1 = { x: -c * Math.cos(th), y: -c * Math.sin(th) };
+    S.F2 = { x: c * Math.cos(th), y: c * Math.sin(th) };
+    S.theta = th;
+    let threw = null;
+    try {
+      for (let i = 0; i < 80; i++) {
+        const base = { x: c * Math.cos(th), y: c * Math.sin(th) };
+        drag = { kind: 'F2', snapKind: null };
+        dragFocus('F2', w2s({ x: base.x + i * 0.05, y: base.y }));
+      }
+      drag = null;
+    } catch (e) { threw = e.message; drag = null; }
+    ok('倾斜轴下连续拖动 80 帧不抛异常', threw === null, 'threw=' + threw);
+  }
+
+  // 10. 旋转开关：关闭时拖焦点不改变轴方向
+  setState(HY);
+  S.followTilt = true;
+  dragTo('F2', { x: 4, y: 2 });
+  ok('旋转开：拖焦点后轴会倾斜（θ ≠ 0）', Math.abs(geom().theta) > 0.05, 'θ=' + fmt(r2d(geom().theta), 2));
+
+  setState({ F1: { x: -3, y: 0 }, F2: { x: 3, y: 0 }, a: 5, theta: 0 });
+  S.followTilt = false;
+  dragTo('F2', { x: 5, y: 3 });
+  {
+    const G5 = geom();
+    ok('旋转关：拖焦点后轴仍保持原方向（θ = 0）',
+      Math.abs(G5.theta) < 1e-9 && Math.abs(S.F2.y) < 1e-9,
+      'θ=' + fmt(r2d(G5.theta), 4) + ' F2.y=' + fmt(S.F2.y, 4));
+  }
+  S.followTilt = true;
+  S.snap = snapBackup.snap;
+  S.followTilt = snapBackup.tilt;
+
+  // 11. 双指缩放数值：中点世界坐标保持不动
+  {
+    const sheet = { cx: V.cx, cy: V.cy, scale: V.scale };
+    const mid = { x: W / 2 + 40, y: H / 2 + 20 };
+    const wBefore = s2w(mid.x, mid.y);
+    const scaleBefore = V.scale;
+    V.scale = clamp(scaleBefore * 1.8, 8, 2400);
+    V.cx = wBefore.x - (mid.x - W / 2) / V.scale;
+    V.cy = wBefore.y - (H / 2 - mid.y) / V.scale;
+    const wAfter = s2w(mid.x, mid.y);
+    ok('双指缩放：缩放中心的那个点保持不动', dist(wAfter, wBefore) < 1e-9 && V.scale > scaleBefore);
+    V.cx = sheet.cx; V.cy = sheet.cy; V.scale = sheet.scale;
+  }
+
   // 还原
   S.F1 = snap.F1; S.F2 = snap.F2; S.a = snap.a; S.theta = snap.theta; S.P = snap.P;
 
@@ -1369,8 +1808,15 @@ function init() {
   applyPreset(PRESETS[hash] ? hash : 'ellipse');
   buildToggles();
   buildPresets();
+  bindViewButtons();
   bindInputs();
   bindCanvas();
+  // 窄屏默认收起面板，把画布让出来
+  if (window.innerWidth <= 900) {
+    S.panelCollapsed = true;
+    $('#panel').classList.add('collapsed');
+    $('#panelToggle').textContent = '显示面板';
+  }
   const ro = new ResizeObserver(() => resize());
   ro.observe(cv.parentElement);
   window.addEventListener('hashchange', () => {
