@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>椭圆 · 双曲线 — 几何实验台</title>
+<style>
+:root{
+  --paper:#FAF6EA; --ink:#1B2A33; --line:#DCD1B6; --line-soft:#EBE3CE;
+  --panel:#FFFDF6; --panel-edge:#E3D9C0; --muted:#7A6F58;
+  --accent:#C2410C; --teal:#2A6F97; --olive:#4B6B2A; --purple:#6B21A8;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--paper); color:var(--ink); overflow:hidden;
+  font:13px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.app{display:flex;height:100vh}
+.stage{position:relative;flex:1;min-width:0;background:var(--paper)}
+#cv{position:absolute;inset:0;display:block;touch-action:none;cursor:default}
+.hint{
+  position:absolute;left:14px;bottom:12px;pointer-events:none;
+  font-size:11.5px;color:#8A7F63;background:rgba(250,246,234,.86);
+  padding:5px 9px;border-radius:6px;border:1px solid rgba(220,209,182,.9);
+}
+.hint b{color:#6B5F45;font-weight:600}
+.panel{
+  width:356px;flex:none;background:var(--panel);border-left:1px solid var(--panel-edge);
+  overflow-y:auto;padding:16px 16px 30px;scrollbar-width:thin;
+}
+.panel::-webkit-scrollbar{width:8px}
+.panel::-webkit-scrollbar-thumb{background:#DED4B9;border-radius:4px}
+.head{margin-bottom:9px}
+h1{font:600 17px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.02em;margin:0}
+.sub{font-size:11.5px;color:#A08D68;margin-top:3px;letter-spacing:.02em}
+.badge{
+  display:inline-block;margin:4px 0 2px;padding:3px 11px;border-radius:999px;
+  font-weight:600;font-size:12px;letter-spacing:.03em;
+  background:#EFE7D2;color:#4A4436;border:1px solid #DCD1B6;
+}
+.badge.ellipse{background:#E7F0F5;border-color:#BBD3DF;color:#1F5A78}
+.badge.hyperbola{background:#FBE9DF;border-color:#EBC4AE;color:#A0380D}
+.badge.circle{background:#EDF2E2;border-color:#CBD8B4;color:#3D5A20}
+.badge.degenerate{background:#F1EADD;border-color:#D8C9AC;color:#6E5326}
+.eq{
+  font:15px/1.55 Georgia,"Times New Roman",serif;color:#2A2620;
+  margin:8px 0 16px;padding:7px 10px;border-left:3px solid #D9CDB0;
+  background:#FBF7EA;border-radius:0 5px 5px 0;letter-spacing:.01em;word-break:break-word;
+}
+section{margin:0 0 17px}
+h2{
+  font:600 11.5px/1 "Segoe UI","PingFang SC",system-ui,sans-serif;
+  color:#8A7F63;letter-spacing:.09em;margin:0 0 8px;
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+}
+h2 .tip{font-weight:400;font-size:10.5px;color:#B7A98B;letter-spacing:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.fld{display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:var(--muted);letter-spacing:.02em}
+.fld input{
+  width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;
+  font:12.5px/1.2 ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--ink);
+}
+.fld input:focus{outline:2px solid rgba(194,65,12,.22);border-color:var(--accent)}
+.fld input:disabled{background:#F4EEDA;color:#7C7055;border-style:dashed}
+.derived{font:11.5px/1.65 ui-monospace,"Cascadia Mono",Consolas,monospace;color:#6B6250;margin-top:9px;white-space:pre-wrap}
+.lastop{font:11px/1.5 "Segoe UI",system-ui,sans-serif;color:#A08D68;margin-top:3px}
+#bars{width:100%;height:84px;display:block;margin:2px 0 6px}
+.legend{display:flex;gap:12px;font-size:10.5px;color:#8A7F63;margin-bottom:5px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.dist{font:11.5px/1.7 ui-monospace,"Cascadia Mono",Consolas,monospace;color:#544B39}
+.dist b{color:#1B2A33;font-weight:600}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.tg{display:flex;align-items:center;gap:6px;font-size:12px;color:#4A4436;cursor:pointer;user-select:none}
+.tg input{accent-color:#8A6A3A;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{
+  font:12px/1 "Segoe UI","PingFang SC",system-ui,sans-serif;padding:7px 10px;
+  border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:#3A3428;
+}
+button:hover{border-color:#C9BB98;background:#FFFBEF}
+button:active{transform:translateY(.5px)}
+button.solid{background:#1B2A33;color:#FAF6EA;border-color:#1B2A33}
+button.solid:hover{background:#2A3C48}
+.foot{font-size:10.5px;color:#B0A48A;line-height:1.6;border-top:1px dashed var(--line-soft);padding-top:10px;margin-top:4px}
+#selftest{
+  font:11px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;
+  background:#F4EFE0;border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:10px;color:#3A3428;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <canvas id="cv"></canvas>
+    <div class="hint">拖动 <b>F₁ F₂</b> / <b>A₁ A₂</b> / <b>B₁ B₂</b> / <b>P</b>；滚轮缩放；空白处拖动平移</div>
+  </main>
+  <aside class="panel">
+    <div class="head">
+      <h1>椭圆 · 双曲线</h1>
+      <div class="sub">几何实验台 — 拖动即答案</div>
+    </div>
+    <div class="badge" id="typeBadge">椭圆</div>
+    <div class="eq" id="eqLine"></div>
+
+    <section>
+      <h2>参数 <span class="tip">输入后回车或点别处生效</span></h2>
+      <div class="grid2">
+        <label class="fld"><span>焦点 F₁ · x</span><input id="in-f1x" type="number" step="0.1"></label>
+        <label class="fld"><span>焦点 F₁ · y</span><input id="in-f1y" type="number" step="0.1"></label>
+        <label class="fld"><span>焦点 F₂ · x</span><input id="in-f2x" type="number" step="0.1"></label>
+        <label class="fld"><span>焦点 F₂ · y</span><input id="in-f2y" type="number" step="0.1"></label>
+        <label class="fld"><span>a 半长轴 / 半实轴</span><input id="in-a" type="number" step="0.1" min="0"></label>
+        <label class="fld"><span>b 半短轴 / 半虚轴</span><input id="in-b" type="number" step="0.1" min="0"></label>
+        <label class="fld"><span>c 半焦距</span><input id="in-c" type="number" step="0.1" min="0"></label>
+        <label class="fld"><span>e 离心率</span><input id="in-e" type="number" step="0.01" min="0"></label>
+        <label class="fld"><span>θ 轴倾角 (°)</span><input id="in-theta" type="number" step="1"></label>
+        <label class="fld"><span>2a 定值（只读）</span><input id="in-2a" type="number" disabled></label>
+      </div>
+      <div class="derived" id="derived"></div>
+      <div class="lastop" id="lastOp"></div>
+    </section>
+
+    <section>
+      <h2>距离常数的可视化 <span class="tip">条长与 2a 对齐</span></h2>
+      <div class="legend">
+        <span><i style="background:#C2410C"></i>PF₁</span>
+        <span><i style="background:#2A6F97"></i>PF₂</span>
+        <span id="legend3"><i style="background:#1B2A33"></i>和 / 差</span>
+      </div>
+      <canvas id="bars"></canvas>
+      <div class="dist" id="distText"></div>
+    </section>
+
+    <section>
+      <h2>显示</h2>
+      <div class="toggles" id="toggles"></div>
+    </section>
+
+    <section>
+      <h2>预设 / 视图</h2>
+      <div class="btns" id="presets"></div>
+    </section>
+
+    <div class="foot">
+      同焦点曲线族：同一对焦点上不同 a 的曲线叠在一起，看它们如何嵌套 / 共用渐近线。
+    </div>
+    <pre id="selftest" hidden></pre>
+  </aside>
+</div>
+
+<script>
+'use strict';
+/* ============ 基础工具 ============ */
+const TAU = Math.PI * 2;
+const $ = (s) => document.querySelector(s);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const d2r = (d) => d * Math.PI / 180;
+const r2d = (r) => r * 180 / Math.PI;
+const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+
+function fmt(v, dp) {
+  if (v == null || !isFinite(v)) return '—';
+  if (dp == null) dp = 2;
+  let s = v.toFixed(dp);
+  if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  if (s === '-0' || s === '') s = '0';
+  return s;
+}
+
+/* ============ 状态 ============ */
+const S = {
+  F1: { x: -3, y: 0 },
+  F2: { x: 3, y: 0 },
+  a: 5,
+  theta: 0,
+  P: { t: 0.9, branch: 1 },
+  view: { cx: 0, cy: 0, scale: 72 },
+  show: {
+    grid: true, axes: true, axisLines: true, foci: true, verts: true,
+    center: true, asym: true, directrix: false, bRel: false, family: false,
+    pointP: true, labels: true
+  },
+  lastOp: '预设：椭圆（焦点 ±3，a = 5）'
+};
+const V = S.view;
+let W = 1, H = 1, DPR = 1, cv = null, C = null;
+
+/* ============ 几何模型 ============ */
+function geom() {
+  const dx = S.F2.x - S.F1.x, dy = S.F2.y - S.F1.y;
+  const d = Math.hypot(dx, dy);
+  const c = d / 2;
+  let ux, uy;
+  if (d > 1e-12) { ux = dx / d; uy = dy / d; S.theta = Math.atan2(dy, dx); }
+  else { ux = Math.cos(S.theta); uy = Math.sin(S.theta); }
+  const vx = -uy, vy = ux;
+  const O = { x: (S.F1.x + S.F2.x) / 2, y: (S.F1.y + S.F2.y) / 2 };
+  const a = Math.max(0, S.a);
+  const eps = 1e-9 * Math.max(1, c);
+  let type = 'ellipse', b = 0, e = NaN;
+  if (c < eps && a < eps) { type = 'point'; }
+  else if (c < eps) { type = 'circle'; b = a; e = 0; }
+  else if (a < eps) { type = 'line'; b = c; }
+  else if (Math.abs(a - c) <= eps) { type = 'degen'; b = 0; e = 1; }
+  else if (a > c) { type = 'ellipse'; b = Math.sqrt(a * a - c * c); e = c / a; }
+  else { type = 'hyperbola'; b = Math.sqrt(c * c - a * a); e = c / a; }
+  return { F1: S.F1, F2: S.F2, O, u: { x: ux, y: uy }, v: { x: vx, y: vy }, c, a, b, e, type, theta: Math.atan2(uy, ux) };
+}
+
+function ptAt(G, t, branch) {
+  const { O, u, v, a, b, type } = G;
+  let lx, ly;
+  if (type === 'hyperbola') { lx = branch * a * Math.cosh(t); ly = b * Math.sinh(t); }
+  else { lx = a * Math.cos(t); ly = b * Math.sin(t); }
+  return { x: O.x + lx * u.x + ly * v.x, y: O.y + lx * u.y + ly * v.y };
+}
+
+function pointP(G) {
+  if (G.type === 'point' || G.type === 'degen' || G.type === 'line') return null;
+  return ptAt(G, S.P.t, S.P.branch);
+}
+
+/* ============ 视图变换 ============ */
+function w2s(p) { return { x: (p.x - V.cx) * V.scale + W / 2, y: H / 2 - (p.y - V.cy) * V.scale }; }
+function s2w(x, y) { return { x: (x - W / 2) / V.scale + V.cx, y: (H / 2 - y) / V.scale + V.cy }; }
+function viewBounds() {
+  const a = s2w(0, 0), b = s2w(W, H);
+  return { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y) };
+}
+function maxWorldRadius(G) {
+  let R = 0;
+  for (const [px, py] of [[0, 0], [W, 0], [0, H], [W, H]]) {
+    const w = s2w(px, py);
+    R = Math.max(R, Math.hypot(w.x - G.O.x, w.y - G.O.y));
+  }
+  return R;
+}
+function tMaxFor(G) {
+  const R = maxWorldRadius(G) * 3 + G.a + G.b + G.c;
+  const s = Math.max(G.a + G.b, 1e-6);
+  return clamp(Math.log(2 * R / s) + 0.5, 0.1, 7);
+}
+// 参数采样区间：双曲线每支必须 t ∈ [−T, T] 才是完整一支（t<0 为下半支）
+function curveRanges(G) {
+  if (G.type === 'hyperbola') {
+    const T = tMaxFor(G);
+    return [{ br: 1, t0: -T, t1: T }, { br: -1, t0: -T, t1: T }];
+  }
+  return [{ br: 1, t0: 0, t1: TAU }];
+}
+function niceStep(scale) {
+  const raw = 88 / scale;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / p;
+  const f = m >= 5 ? 5 : (m >= 2 ? 2 : 1);
+  return f * p;
+}
+
+/* ============ 参数写入（“以最后一次操作为准”） ============ */
+function setCFrom(v, G) {
+  const c = Math.max(0, v);
+  const u = G.c > 1e-9 ? G.u : { x: Math.cos(S.theta), y: Math.sin(S.theta) };
+  const O = { x: (S.F1.x + S.F2.x) / 2, y: (S.F1.y + S.F2.y) / 2 };
+  S.F1 = { x: O.x - c * u.x, y: O.y - c * u.y };
+  S.F2 = { x: O.x + c * u.x, y: O.y + c * u.y };
+}
+
+function applyField(key, v) {
+  if (!isFinite(v)) { syncUI(); return; }
+  const G = geom();
+  switch (key) {
+    case 'f1x': S.F1.x = v; S.lastOp = '输入 F₁.x → 另一焦点与 a 不动'; break;
+    case 'f1y': S.F1.y = v; S.lastOp = '输入 F₁.y → 另一焦点与 a 不动'; break;
+    case 'f2x': S.F2.x = v; S.lastOp = '输入 F₂.x → 另一焦点与 a 不动'; break;
+    case 'f2y': S.F2.y = v; S.lastOp = '输入 F₂.y → 另一焦点与 a 不动'; break;
+    case 'a': S.a = Math.max(0, v); S.lastOp = '输入 a → 焦点、中心不动'; break;
+    case 'b': {
+      const b = Math.max(0, v);
+      if (G.type === 'ellipse' || G.type === 'circle' || G.type === 'degen') {
+        S.a = Math.sqrt(b * b + G.c * G.c);
+      } else {
+        const bb = Math.min(b, G.c);
+        S.a = Math.sqrt(Math.max(0, G.c * G.c - bb * bb));
+      }
+      S.lastOp = '输入 b → 焦点、中心不动（b² = |a² − c²|）';
+      break;
+    }
+    case 'c': setCFrom(v, G); S.lastOp = '输入 c → a 与中心不动，两焦点对称移动'; break;
+    case 'e': {
+      if (S.a < 1e-9) { S.lastOp = 'a = 0 时 e 无定义'; break; }
+      setCFrom(v * S.a, G);
+      S.lastOp = '输入 e → a 与中心不动，按 c = e·a 移动焦点';
+      break;
+    }
+    case 'theta': {
+      const d = d2r(v) - geom().theta;
+      const O = { x: (S.F1.x + S.F2.x) / 2, y: (S.F1.y + S.F2.y) / 2 };
+      const rot = (p) => ({
+        x: O.x + (p.x - O.x) * Math.cos(d) - (p.y - O.y) * Math.sin(d),
+        y: O.y + (p.x - O.x) * Math.sin(d) + (p.y - O.y) * Math.cos(d)
+      });
+      S.F1 = rot(S.F1); S.F2 = rot(S.F2); S.theta = d2r(v);
+      S.lastOp = '输入 θ → 绕中心整体旋转，a、c 不变';
+      break;
+    }
+  }
+  syncUI(); scheduleDraw();
+}
+
+/* ============ 预设 / 视图 ============ */
+const PRESETS = {
+  ellipse: { F1: { x: -3, y: 0 }, F2: { x: 3, y: 0 }, a: 5, theta: 0 },
+  hyperbola: { F1: { x: -3, y: 0 }, F2: { x: 3, y: 0 }, a: 1.8, theta: 0 },
+  circle: { F1: { x: 0, y: 0 }, F2: { x: 0, y: 0 }, a: 4, theta: 0 },
+  degen: { F1: { x: -3, y: 0 }, F2: { x: 3, y: 0 }, a: 3, theta: 0 },
+  line: { F1: { x: -3, y: 0 }, F2: { x: 3, y: 0 }, a: 0, theta: 0 },
+  tilt: { F1: { x: -2.598076211, y: -1.5 }, F2: { x: 2.598076211, y: 1.5 }, a: 4.2, theta: 0 }
+};
+const PRESET_LABEL = {
+  ellipse: '椭圆', hyperbola: '双曲线', circle: '圆（焦点重合）',
+  degen: '退化：a = c', line: '退化：a = 0', tilt: '倾斜 30°'
+};
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  if (!p) return;
+  S.F1 = { x: p.F1.x, y: p.F1.y };
+  S.F2 = { x: p.F2.x, y: p.F2.y };
+  S.a = p.a;
+  S.theta = p.theta;
+  S.P = { t: 0.9, branch: 1 };
+  S.lastOp = '预设：' + (PRESET_LABEL[name] || name);
+  fitView();
+}
+
+function fitView() {
+  const G = geom();
+  let ext;
+  if (G.type === 'hyperbola') ext = Math.max(G.c * 1.25, G.a, G.b * 1.7, 1) + 0.4;
+  else if (G.type === 'point') ext = 3;
+  else ext = Math.max(G.a, G.b, 1) * 1.25 + 0.4;
+  V.cx = G.O.x; V.cy = G.O.y;
+  V.scale = clamp(Math.min(W, H) / (2 * ext), 8, 2400);
+  syncUI(); scheduleDraw();
+}
+
+/* ============ 绘制：网格 / 坐标轴 ============ */
+function drawGrid(ctx) {
+  const major = niceStep(V.scale);
+  const minor = major / 5;
+  const B = viewBounds();
+  ctx.lineWidth = 1;
+  if (minor * V.scale >= 7) {
+    ctx.strokeStyle = '#EFE8D6';
+    ctx.beginPath();
+    for (let i = Math.ceil(B.x0 / minor); i <= Math.floor(B.x1 / minor); i++) {
+      const sx = w2s({ x: i * minor, y: 0 }).x;
+      ctx.moveTo(sx, 0); ctx.lineTo(sx, H);
+    }
+    for (let j = Math.ceil(B.y0 / minor); j <= Math.floor(B.y1 / minor); j++) {
+      const sy = w2s({ x: 0, y: j * minor }).y;
+      ctx.moveTo(0, sy); ctx.lineTo(W, sy);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#E3DAC2';
+  ctx.beginPath();
+  for (let i = Math.ceil(B.x0 / major); i <= Math.floor(B.x1 / major); i++) {
+    const sx = w2s({ x: i * major, y: 0 }).x;
+    ctx.moveTo(sx, 0); ctx.lineTo(sx, H);
+  }
+  for (let j = Math.ceil(B.y0 / major); j <= Math.floor(B.y1 / major); j++) {
+    const sy = w2s({ x: 0, y: j * major }).y;
+    ctx.moveTo(0, sy); ctx.lineTo(W, sy);
+  }
+  ctx.stroke();
+}
+
+function drawAxes(ctx) {
+  const o = w2s({ x: 0, y: 0 });
+  const step = niceStep(V.scale);
+  const B = viewBounds();
+  ctx.strokeStyle = '#B7AB8C';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(0, o.y); ctx.lineTo(W, o.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(o.x, 0); ctx.lineTo(o.x, H); ctx.stroke();
+
+  ctx.fillStyle = '#8A7F63';
+  ctx.font = '11px "Segoe UI",system-ui,sans-serif';
+  const yOn = o.y >= 0 && o.y <= H;
+  const xOn = o.x >= 0 && o.x <= W;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = yOn ? 'top' : 'bottom';
+  const labY = yOn ? clamp(o.y + 4, 2, H - 15) : H - 4;
+  for (let i = Math.ceil(B.x0 / step); i <= Math.floor(B.x1 / step); i++) {
+    if (i === 0) continue;
+    ctx.fillText(fmt(i * step, 2), w2s({ x: i * step, y: 0 }).x, labY);
+  }
+  ctx.textAlign = xOn ? 'right' : 'left';
+  ctx.textBaseline = 'middle';
+  const labX = xOn ? clamp(o.x - 5, 40, W - 2) : 4;
+  for (let j = Math.ceil(B.y0 / step); j <= Math.floor(B.y1 / step); j++) {
+    if (j === 0) continue;
+    ctx.fillText(fmt(j * step, 2), labX, w2s({ x: 0, y: j * step }).y);
+  }
+}
+
+/* ============ 绘制：辅助结构 ============ */
+function drawAxisLines(ctx, G) {
+  if (G.type !== 'ellipse' && G.type !== 'circle' && G.type !== 'hyperbola') return;
+  const R = maxWorldRadius(G) * 2 + 1;
+  ctx.strokeStyle = '#D6CBB0';
+  ctx.lineWidth = 1.1;
+  const seg = (d) => {
+    const p1 = w2s({ x: G.O.x - d.x * R, y: G.O.y - d.y * R });
+    const p2 = w2s({ x: G.O.x + d.x * R, y: G.O.y + d.y * R });
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  };
+  seg(G.u); seg(G.v);
+}
+
+function drawAsymptotes(ctx, G) {
+  if (G.type !== 'hyperbola' || !(G.a > 0)) return;
+  const R = maxWorldRadius(G) * 3 + 1;
+  const k = G.b / G.a;
+  ctx.save();
+  ctx.setLineDash([8, 7]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#8C9AA3';
+  for (const s of [1, -1]) {
+    const d = { x: G.u.x + s * G.v.x * k, y: G.u.y + s * G.v.y * k };
+    const n = Math.hypot(d.x, d.y) || 1;
+    const p1 = w2s({ x: G.O.x - d.x / n * R, y: G.O.y - d.y / n * R });
+    const p2 = w2s({ x: G.O.x + d.x / n * R, y: G.O.y + d.y / n * R });
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawDirectrices(ctx, G) {
+  if (!(G.a > 0) || !(G.e > 1e-9)) return;
+  const dd = G.a / G.e;
+  const R = maxWorldRadius(G) * 3 + 1;
+  ctx.save();
+  ctx.setLineDash([4, 6]);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = '#A9743F';
+  for (const s of [1, -1]) {
+    const foot = { x: G.O.x + s * dd * G.u.x, y: G.O.y + s * dd * G.u.y };
+    const p1 = w2s({ x: foot.x - G.v.x * R, y: foot.y - G.v.y * R });
+    const p2 = w2s({ x: foot.x + G.v.x * R, y: foot.y + G.v.y * R });
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBRelation(ctx, G) {
+  if (!(G.b > 1e-9)) return;
+  if (G.type === 'ellipse') {
+    const B2 = { x: G.O.x + G.b * G.v.x, y: G.O.y + G.b * G.v.y };
+    const sB = w2s(B2), sF = w2s(S.F2), sO = w2s(G.O);
+    ctx.save();
+    ctx.strokeStyle = '#4B6B2A';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(sB.x, sB.y); ctx.lineTo(sF.x, sF.y); ctx.stroke();
+    ctx.setLineDash([]);
+    // 直角标记：沿 u、v 两条边各取 10px，随轴一起旋转
+    const leg = (vec) => {
+      const sx = vec.x, sy = -vec.y; // 世界方向 → 屏幕方向（屏幕 y 轴向下）
+      const n = Math.hypot(sx, sy) || 1;
+      return { x: sx / n * 10, y: sy / n * 10 };
+    };
+    const lu = leg(G.u), lv = leg(G.v);
+    ctx.beginPath();
+    ctx.moveTo(sO.x + lu.x, sO.y + lu.y);
+    ctx.lineTo(sO.x + lu.x + lv.x, sO.y + lu.y + lv.y);
+    ctx.lineTo(sO.x + lv.x, sO.y + lv.y);
+    ctx.stroke();
+    ctx.restore();
+    labelText(ctx, (sB.x + sF.x) / 2 + 8, (sB.y + sF.y) / 2 - 8, 'a', '#4B6B2A', 'left', 13, true);
+  } else if (G.type === 'hyperbola') {
+    const c1 = { x: G.O.x + G.a * G.u.x + G.b * G.v.x, y: G.O.y + G.a * G.u.y + G.b * G.v.y };
+    const c2 = { x: G.O.x + G.a * G.u.x - G.b * G.v.x, y: G.O.y + G.a * G.u.y - G.b * G.v.y };
+    const c3 = { x: G.O.x - G.a * G.u.x - G.b * G.v.x, y: G.O.y - G.a * G.u.y - G.b * G.v.y };
+    const c4 = { x: G.O.x - G.a * G.u.x + G.b * G.v.x, y: G.O.y - G.a * G.u.y + G.b * G.v.y };
+    const s = [c1, c2, c3, c4].map(w2s);
+    const sO = w2s(G.O);
+    ctx.save();
+    ctx.strokeStyle = '#4B6B2A';
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[1].x, s[1].y);
+    ctx.lineTo(s[2].x, s[2].y); ctx.lineTo(s[3].x, s[3].y);
+    ctx.closePath(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(sO.x, sO.y); ctx.lineTo(s[0].x, s[0].y); ctx.stroke();
+    ctx.restore();
+    labelText(ctx, (sO.x + s[0].x) / 2 + 8, (sO.y + s[0].y) / 2 - 8, 'c', '#4B6B2A', 'left', 13, true);
+  }
+}
+
+/* ============ 绘制：曲线（自适应采样） ============ */
+function tracePath(ctx, f, t0, t1) {
+  const N0 = 32;
+  let ta = t0, pa = f(t0);
+  ctx.moveTo(pa.x, pa.y);
+  for (let i = 1; i <= N0; i++) {
+    const tb = t0 + (t1 - t0) * i / N0;
+    const pb = f(tb);
+    subdivide(ctx, f, ta, pa, tb, pb, 10);
+    ta = tb; pa = pb;
+  }
+}
+function subdivide(ctx, f, ta, pa, tb, pb, depth) {
+  if (depth <= 0) { ctx.lineTo(pb.x, pb.y); return; }
+  const tm = (ta + tb) / 2;
+  const pm = f(tm);
+  const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
+  if (Math.hypot(pm.x - mx, pm.y - my) > 0.5) {
+    subdivide(ctx, f, ta, pa, tm, pm, depth - 1);
+    subdivide(ctx, f, tm, pm, tb, pb, depth - 1);
+  } else {
+    ctx.lineTo(pb.x, pb.y);
+  }
+}
+
+function drawCurve(ctx, G) {
+  if (G.type === 'point') {
+    const s = w2s(G.O);
+    ctx.beginPath(); ctx.arc(s.x, s.y, 5, 0, TAU);
+    ctx.fillStyle = '#1B2A33'; ctx.fill();
+    return;
+  }
+  if (G.type === 'degen') {
+    const s1 = w2s(S.F1), s2 = w2s(S.F2);
+    ctx.strokeStyle = '#1B2A33'; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+    return;
+  }
+  if (G.type === 'line') {
+    const R = maxWorldRadius(G) * 3 + 1;
+    const p1 = w2s({ x: G.O.x - G.v.x * R, y: G.O.y - G.v.y * R });
+    const p2 = w2s({ x: G.O.x + G.v.x * R, y: G.O.y + G.v.y * R });
+    ctx.strokeStyle = '#1B2A33'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    return;
+  }
+  ctx.strokeStyle = '#1B2A33';
+  ctx.lineWidth = 2.6;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (const r of curveRanges(G)) {
+    ctx.beginPath();
+    tracePath(ctx, (t) => w2s(ptAt(G, t, r.br)), r.t0, r.t1);
+    ctx.stroke();
+  }
+}
+
+function drawFamily(ctx, G) {
+  if (G.type !== 'ellipse' && G.type !== 'hyperbola') return;
+  if (!(G.a > 0)) return;
+  const factors = G.type === 'ellipse' ? [1.3, 1.62, 1.98] : [0.77, 0.53, 0.32];
+  ctx.save();
+  ctx.strokeStyle = 'rgba(27,42,51,.20)';
+  ctx.lineWidth = 1.3;
+  for (const f of factors) {
+    const a2 = G.a * f;
+    const b2 = G.type === 'ellipse'
+      ? Math.sqrt(Math.max(0, a2 * a2 - G.c * G.c))
+      : Math.sqrt(Math.max(0, G.c * G.c - a2 * a2));
+    if (!(b2 > 0) || !(a2 > 0)) continue;
+    const G2 = Object.assign({}, G, { a: a2, b: b2 });
+    for (const r of curveRanges(G2)) {
+      ctx.beginPath();
+      tracePath(ctx, (t) => w2s(ptAt(G2, t, r.br)), r.t0, r.t1);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* ============ 绘制：点与标注 ============ */
+function labelText(ctx, x, y, text, color, align, size, italic) {
+  ctx.save();
+  ctx.font = (italic ? 'italic ' : '') + (size || 15) + 'px Georgia,"Times New Roman",serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = align || 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function getHandles(G) {
+  const out = [];
+  const { O, u, v, a, b } = G;
+  if (S.show.foci) {
+    out.push({ k: 'F1', p: S.F1, c: '#C2410C', r: 6.5, label: 'F₁' });
+    out.push({ k: 'F2', p: S.F2, c: '#C2410C', r: 6.5, label: 'F₂' });
+  }
+  const curved = G.type === 'ellipse' || G.type === 'hyperbola' || G.type === 'circle';
+  if (S.show.verts && curved) {
+    out.push({ k: 'A1', p: { x: O.x - a * u.x, y: O.y - a * u.y }, c: '#4B6B2A', r: 5.6, label: 'A₁' });
+    out.push({ k: 'A2', p: { x: O.x + a * u.x, y: O.y + a * u.y }, c: '#4B6B2A', r: 5.6, label: 'A₂' });
+    if (b > 1e-9) {
+      out.push({ k: 'B1', p: { x: O.x - b * v.x, y: O.y - b * v.y }, c: '#6E8B3D', r: 5.0, label: 'B₁' });
+      out.push({ k: 'B2', p: { x: O.x + b * v.x, y: O.y + b * v.y }, c: '#6E8B3D', r: 5.0, label: 'B₂' });
+    }
+  }
+  if (S.show.center) out.push({ k: 'O', p: O, c: '#3A3733', r: 4.0, label: 'O', hollow: true });
+  return out;
+}
+
+function drawHandles(ctx, G) {
+  const sO = w2s(G.O);
+  const sF1 = w2s(S.F1), sF2 = w2s(S.F2);
+  const fociTight = Math.hypot(sF1.x - sF2.x, sF1.y - sF2.y) < 14;
+  for (const h of getHandles(G)) {
+    const s = w2s(h.p);
+    ctx.beginPath(); ctx.arc(s.x, s.y, h.r, 0, TAU);
+    if (h.hollow) {
+      ctx.fillStyle = '#FAF6EA'; ctx.fill();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = h.c; ctx.stroke();
+    } else {
+      ctx.fillStyle = h.c; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#FAF6EA'; ctx.stroke();
+    }
+    if (drag && drag.kind === h.k) {
+      ctx.beginPath(); ctx.arc(s.x, s.y, h.r + 4.5, 0, TAU);
+      ctx.strokeStyle = 'rgba(194,65,12,.55)'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (S.show.labels) {
+      if (h.k === 'O') {
+        if (fociTight) labelText(ctx, s.x - 5, s.y - 14, 'O', '#3A3733', 'right', 14, true);
+        else labelText(ctx, s.x - 11, s.y + 15, 'O', '#3A3733', 'right', 14, true);
+      } else if (fociTight && h.k === 'F1') {
+        labelText(ctx, s.x - 13, s.y + 17, 'F₁', h.c, 'right', 14.5, true);
+      } else if (fociTight && h.k === 'F2') {
+        labelText(ctx, s.x + 13, s.y + 17, 'F₂', h.c, 'left', 14.5, true);
+      } else {
+        let dx = s.x - sO.x, dy = s.y - sO.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) { dx = 0; dy = 1; } else { dx /= len; dy /= len; }
+        const off = h.r + 11;
+        const align = dx < -0.25 ? 'right' : (dx > 0.25 ? 'left' : 'center');
+        labelText(ctx, s.x + dx * off, s.y + dy * off, h.label, h.c, align, 14.5, true);
+      }
+    }
+  }
+}
+
+function drawP(ctx, G) {
+  const P = pointP(G);
+  if (!P) return;
+  const sP = w2s(P), s1 = w2s(S.F1), s2 = w2s(S.F2);
+  const d1 = dist(P, S.F1), d2 = dist(P, S.F2);
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = 'rgba(194,65,12,.82)';
+  ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(sP.x, sP.y); ctx.stroke();
+  ctx.strokeStyle = 'rgba(42,111,151,.82)';
+  ctx.beginPath(); ctx.moveTo(s2.x, s2.y); ctx.lineTo(sP.x, sP.y); ctx.stroke();
+
+  if (S.show.labels) {
+    const m1 = { x: (s1.x + sP.x) / 2, y: (s1.y + sP.y) / 2 };
+    const m2 = { x: (s2.x + sP.x) / 2, y: (s2.y + sP.y) / 2 };
+    ctx.save();
+    ctx.font = '10.5px ui-monospace,Consolas,monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(250,246,234,.9)';
+    const w1 = ctx.measureText(fmt(d1, 2)).width + 6;
+    ctx.fillRect(m1.x - w1 / 2, m1.y - 8, w1, 14);
+    ctx.fillStyle = '#A0380D';
+    ctx.fillText(fmt(d1, 2), m1.x, m1.y);
+    const w2 = ctx.measureText(fmt(d2, 2)).width + 6;
+    ctx.fillStyle = 'rgba(250,246,234,.9)';
+    ctx.fillRect(m2.x - w2 / 2, m2.y - 8, w2, 14);
+    ctx.fillStyle = '#1F5A78';
+    ctx.fillText(fmt(d2, 2), m2.x, m2.y);
+    ctx.restore();
+  }
+
+  ctx.beginPath(); ctx.arc(sP.x, sP.y, 6.5, 0, TAU);
+  ctx.fillStyle = '#6B21A8'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#FAF6EA'; ctx.stroke();
+  if (drag && drag.kind === 'P') {
+    ctx.beginPath(); ctx.arc(sP.x, sP.y, 11, 0, TAU);
+    ctx.strokeStyle = 'rgba(107,33,168,.5)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  if (S.show.labels) labelText(ctx, sP.x + 13, sP.y - 13, 'P', '#6B21A8', 'left', 15, true);
+}
+
+/* ============ 主绘制 ============ */
+let rafPending = false;
+function scheduleDraw() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(() => { rafPending = false; draw(); });
+}
+
+function draw() {
+  if (!C) return;
+  const G = geom();
+  C.setTransform(DPR, 0, 0, DPR, 0, 0);
+  C.clearRect(0, 0, W, H);
+  C.fillStyle = '#FAF6EA';
+  C.fillRect(0, 0, W, H);
+
+  if (S.show.grid) drawGrid(C);
+  if (S.show.axes) drawAxes(C);
+  if (S.show.family) drawFamily(C, G);
+  if (S.show.axisLines) drawAxisLines(C, G);
+  if (S.show.asym) drawAsymptotes(C, G);
+  if (S.show.directrix) drawDirectrices(C, G);
+  drawCurve(C, G);
+  if (S.show.bRel) drawBRelation(C, G);
+  if (S.show.pointP) drawP(C, G);
+  drawHandles(C, G);
+}
+
+/* ============ 距离常数条 ============ */
+function drawBars(G) {
+  const el = $('#bars');
+  if (!el) return;
+  const cw = el.clientWidth || 290;
+  const ch = 84;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (el.width !== Math.round(cw * dpr) || el.height !== Math.round(ch * dpr)) {
+    el.width = Math.round(cw * dpr);
+    el.height = Math.round(ch * dpr);
+  }
+  const ctx = el.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+
+  const P = pointP(G);
+  if (!P || !(G.a > 0)) {
+    ctx.fillStyle = '#A08D68';
+    ctx.font = '11.5px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('退化形态：动点 P 不显示', cw / 2, ch / 2);
+    return;
+  }
+  const d1 = dist(P, S.F1), d2 = dist(P, S.F2);
+  const padL = 40, padR = 44;
+  const usable = Math.max(30, cw - padL - padR);
+  // 比例尺同时容纳 2a 与两条距离（双曲线的 |PF| 可以远大于 2a）
+  const denom = Math.max(2 * G.a, d1, d2, 1e-9) * 1.06;
+  const k = usable / denom;
+  const rowY = [6, 30, 54];
+  const barH = 14;
+  const refX = padL + 2 * G.a * k;
+
+  // 参考标线（2a）
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#B7A98B';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(refX, 2); ctx.lineTo(refX, ch - 4); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#A08D68';
+  ctx.font = '9.5px ui-monospace,Consolas,monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText('2a', refX - 3, ch - 5);
+
+  ctx.font = '10.5px "Segoe UI",system-ui,sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#7A6F58';
+  ctx.textAlign = 'right';
+  ctx.fillText('PF₁', padL - 6, rowY[0] + barH / 2);
+  ctx.fillText('PF₂', padL - 6, rowY[1] + barH / 2);
+
+  const bar = (y, x0, len, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x0, y, Math.max(1.2, len), barH);
+  };
+  bar(rowY[0], padL, d1 * k, '#C2410C');
+  bar(rowY[1], padL, d2 * k, '#2A6F97');
+
+  ctx.font = '10px ui-monospace,Consolas,monospace';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#6B6250';
+  ctx.fillText(fmt(d1, 3), padL + d1 * k + 4, rowY[0] + barH / 2);
+  ctx.fillText(fmt(d2, 3), padL + d2 * k + 4, rowY[1] + barH / 2);
+
+  if (G.type === 'hyperbola') {
+    // 两条距离同起点：两端点之差 = 2a，用竖直虚线把这个“缺口”标出来
+    const x1 = padL + d1 * k, x2 = padL + d2 * k;
+    ctx.save();
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = '#CBBFA2';
+    ctx.lineWidth = 1;
+    for (const x of [x1, x2]) {
+      ctx.beginPath();
+      ctx.moveTo(x, rowY[0] + barH + 1);
+      ctx.lineTo(x, rowY[2] + barH + 1);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#7A6F58';
+    ctx.font = '10.5px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('差', padL - 6, rowY[2] + barH / 2);
+    const diff = Math.abs(d1 - d2);
+    bar(rowY[2], padL, diff * k, '#1B2A33');
+    ctx.font = '10px ui-monospace,Consolas,monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#6B6250';
+    ctx.fillText(fmt(diff, 3), padL + diff * k + 4, rowY[2] + barH / 2);
+  } else {
+    ctx.fillStyle = '#7A6F58';
+    ctx.font = '10.5px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('和', padL - 6, rowY[2] + barH / 2);
+    bar(rowY[2], padL, d1 * k, '#C2410C');
+    bar(rowY[2], padL + d1 * k, d2 * k, '#2A6F97');
+    ctx.font = '10px ui-monospace,Consolas,monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#6B6250';
+    ctx.fillText(fmt(d1 + d2, 3), refX + 4, rowY[2] + barH / 2);
+  }
+}
+
+/* ============ 面板同步 ============ */
+const FIELD_IDS = ['f1x', 'f1y', 'f2x', 'f2y', 'a', 'b', 'c', 'e', 'theta'];
+const FIELD_DP = { f1x: 2, f1y: 2, f2x: 2, f2y: 2, a: 3, b: 3, c: 3, e: 3, theta: 2 };
+
+function setVal(id, v, dp) {
+  const el = document.getElementById('in-' + id);
+  if (!el) return;
+  if (document.activeElement === el) return;
+  el.value = fmt(v, dp == null ? 2 : dp);
+}
+
+function typeInfo(G) {
+  switch (G.type) {
+    case 'ellipse': return { name: '椭圆', cls: 'ellipse' };
+    case 'hyperbola': return { name: '双曲线', cls: 'hyperbola' };
+    case 'circle': return { name: '圆（两焦点重合）', cls: 'circle' };
+    case 'degen': return { name: '退化 · 线段（a = c）', cls: 'degenerate' };
+    case 'line': return { name: '退化 · 中垂线（a = 0）', cls: 'degenerate' };
+    default: return { name: '退化 · 点（a = c = 0）', cls: 'degenerate' };
+  }
+}
+
+function eqHTML(G) {
+  const n = (v) => fmt(v, 2);
+  switch (G.type) {
+    case 'ellipse': return `x′² / ${n(G.a * G.a)} + y′² / ${n(G.b * G.b)} = 1`;
+    case 'hyperbola': return `x′² / ${n(G.a * G.a)} − y′² / ${n(G.b * G.b)} = 1`;
+    case 'circle': return `x′² + y′² = ${n(G.a * G.a)}`;
+    case 'degen': return `|PF₁| + |PF₂| = 2a = 2c → 线段 F₁F₂`;
+    case 'line': return `|PF₁| − |PF₂| = 0 → F₁F₂ 的中垂线`;
+    default: return `a = c = 0 → 一个点`;
+  }
+}
+
+function syncUI() {
+  const G = geom();
+
+  setVal('f1x', S.F1.x, FIELD_DP.f1x);
+  setVal('f1y', S.F1.y, FIELD_DP.f1y);
+  setVal('f2x', S.F2.x, FIELD_DP.f2x);
+  setVal('f2y', S.F2.y, FIELD_DP.f2y);
+  setVal('a', G.a, FIELD_DP.a);
+  setVal('b', G.b, FIELD_DP.b);
+  setVal('c', G.c, FIELD_DP.c);
+  setVal('e', G.e, FIELD_DP.e);
+  setVal('theta', r2d(G.theta), FIELD_DP.theta);
+  const el2a = document.getElementById('in-2a');
+  if (el2a) el2a.value = fmt(2 * G.a, 2);
+
+  const ti = typeInfo(G);
+  const badge = $('#typeBadge');
+  badge.textContent = ti.name;
+  badge.className = 'badge ' + ti.cls;
+  $('#eqLine').innerHTML = eqHTML(G);
+
+  const parts = [];
+  parts.push('中心 O = (' + fmt(G.O.x, 2) + ', ' + fmt(G.O.y, 2) + ')');
+  parts.push('2a = ' + fmt(2 * G.a, 2) + '　2c = ' + fmt(2 * G.c, 2));
+  if (isFinite(G.e)) parts.push('e = ' + fmt(G.e, 3));
+  if (G.type === 'hyperbola' && G.a > 0) parts.push('渐近线斜率 ±' + fmt(G.b / G.a, 3));
+  if (G.type === 'ellipse' && G.a > 0) parts.push('b² = a² − c² = ' + fmt(G.b * G.b, 2));
+  if (G.type === 'hyperbola' && G.a > 0) parts.push('b² = c² − a² = ' + fmt(G.b * G.b, 2));
+  $('#derived').textContent = parts.join('\n');
+  $('#lastOp').textContent = '上一次操作 → ' + S.lastOp;
+
+  drawBars(G);
+
+  // 图例第三项与实际第三行条的颜色/含义保持一致
+  const lg = $('#legend3');
+  if (lg) {
+    if (G.type === 'hyperbola') lg.innerHTML = '<i style="background:#1B2A33"></i>差 = 2a';
+    else if (G.type === 'ellipse' || G.type === 'circle') lg.innerHTML = '<i style="background:linear-gradient(90deg,#C2410C 50%,#2A6F97 50%)"></i>和 = 2a';
+    else lg.innerHTML = '<i style="background:#1B2A33"></i>和 / 差';
+  }
+
+  const P = pointP(G);
+  const dt = $('#distText');
+  if (!P) {
+    dt.innerHTML = '当前是退化形态，动点 P 暂不显示。';
+  } else {
+    const d1 = dist(P, S.F1), d2 = dist(P, S.F2);
+    if (G.type === 'hyperbola') {
+      const diff = d1 - d2;
+      const side = diff > 0 ? 'F₂ 一侧的分支' : 'F₁ 一侧的分支';
+      const sgn = diff > 0 ? '+' : '−';
+      dt.innerHTML = '|PF₁| = ' + fmt(d1, 3) + '　|PF₂| = ' + fmt(d2, 3) +
+        '<br>|PF₁| − |PF₂| = <b>' + (diff >= 0 ? '+' : '−') + fmt(Math.abs(diff), 3) +
+        '</b> = ' + sgn + '2a（P 在' + side + '）';
+    } else {
+      dt.innerHTML = '|PF₁| = ' + fmt(d1, 3) + '　|PF₂| = ' + fmt(d2, 3) +
+        '<br>|PF₁| + |PF₂| = <b>' + fmt(d1 + d2, 3) + '</b> = 2a';
+    }
+  }
+}
+
+/* ============ 交互 ============ */
+let drag = null;
+let hoverKind = null;
+let canvasBox = { left: 0, top: 0 };
+
+function canvasPos(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+function handleCandidates(G) {
+  const list = getHandles(G).filter((h) => h.k !== 'O');
+  if (S.show.pointP) {
+    const P = pointP(G);
+    if (P) list.push({ k: 'P', p: P });
+  }
+  return list;
+}
+
+function hitTest(px, py, G) {
+  let best = null, bestD = 14;
+  for (const h of handleCandidates(G)) {
+    const s = w2s(h.p);
+    const d = Math.hypot(s.x - px, s.y - py);
+    if (d < bestD) { bestD = d; best = h.k; }
+  }
+  return best;
+}
+
+function dragFocus(kind, pos) {
+  const w = s2w(pos.x, pos.y);
+  const other = kind === 'F1' ? S.F2 : S.F1;
+  const sp = w2s(w), so = w2s(other);
+  let target = { x: w.x, y: w.y };
+  if (Math.hypot(sp.x - so.x, sp.y - so.y) < 8) target = { x: other.x, y: other.y };
+  if (kind === 'F1') S.F1 = target; else S.F2 = target;
+  S.lastOp = '拖动 ' + (kind === 'F1' ? 'F₁' : 'F₂') + ' → 另一焦点与 a 不动（c 变了，形状跟着变）';
+}
+
+function dragVertex(pos, G) {
+  const w = s2w(pos.x, pos.y);
+  const dx = w.x - G.O.x, dy = w.y - G.O.y;
+  let aNew = Math.abs(dx * G.u.x + dy * G.u.y);
+  if (Math.abs(aNew - G.c) * V.scale < 5) aNew = G.c;
+  if (aNew * V.scale < 4) aNew = 0;
+  S.a = aNew;
+  S.lastOp = '拖动 ' + (drag.kind === 'A1' ? 'A₁' : 'A₂') + ' → 只改 a，焦点与中心不动';
+}
+
+function dragCoVertex(pos, G) {
+  const w = s2w(pos.x, pos.y);
+  const dx = w.x - G.O.x, dy = w.y - G.O.y;
+  let bNew = Math.abs(dx * G.v.x + dy * G.v.y);
+  if (G.type === 'hyperbola' || G.type === 'line') {
+    if (bNew > G.c) bNew = G.c;
+    S.a = Math.sqrt(Math.max(0, G.c * G.c - bNew * bNew));
+  } else {
+    S.a = Math.sqrt(bNew * bNew + G.c * G.c);
+  }
+  S.lastOp = '拖动 ' + (drag.kind === 'B1' ? 'B₁' : 'B₂') + ' → b 变，c 与中心不动';
+}
+
+function setPFromWorld(G, w) {
+  const dx = w.x - G.O.x, dy = w.y - G.O.y;
+  const X = dx * G.u.x + dy * G.u.y;
+  const Y = dx * G.v.x + dy * G.v.y;
+  if (G.type === 'hyperbola') {
+    if (Math.abs(X) > 0.12 * Math.max(G.a, 1e-9)) S.P.branch = X >= 0 ? 1 : -1;
+    S.P.t = clamp(Math.asinh(Y / Math.max(G.b, 1e-9)), -9, 9);
+  } else {
+    S.P.t = Math.atan2(Y / Math.max(G.b, 1e-9), X / Math.max(G.a, 1e-9));
+  }
+  S.lastOp = '拖动 P → 沿曲线走，距离和 / 差保持不变';
+}
+
+function bindCanvas() {
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const pos = canvasPos(e);
+    const G = geom();
+    const hit = hitTest(pos.x, pos.y, G);
+    cv.setPointerCapture(e.pointerId);
+    if (hit) {
+      drag = { kind: hit, pointerId: e.pointerId };
+    } else {
+      drag = { kind: 'pan', pointerId: e.pointerId, sx: pos.x, sy: pos.y, cx: V.cx, cy: V.cy };
+    }
+    cv.style.cursor = 'grabbing';
+    scheduleDraw();
+  });
+
+  cv.addEventListener('pointermove', (e) => {
+    const pos = canvasPos(e);
+    if (!drag) {
+      const hit = hitTest(pos.x, pos.y, geom());
+      hoverKind = hit;
+      cv.style.cursor = hit ? 'grab' : 'default';
+      return;
+    }
+    if (drag.kind === 'pan') {
+      V.cx = drag.cx - (pos.x - drag.sx) / V.scale;
+      V.cy = drag.cy + (pos.y - drag.sy) / V.scale;
+      scheduleDraw();
+      return;
+    }
+    const G = geom();
+    if (drag.kind === 'F1' || drag.kind === 'F2') dragFocus(drag.kind, pos);
+    else if (drag.kind === 'A1' || drag.kind === 'A2') dragVertex(pos, G);
+    else if (drag.kind === 'B1' || drag.kind === 'B2') dragCoVertex(pos, G);
+    else if (drag.kind === 'P') setPFromWorld(G, s2w(pos.x, pos.y));
+    syncUI();
+    scheduleDraw();
+  });
+
+  const endDrag = (e) => {
+    if (drag) {
+      try { cv.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    }
+    drag = null;
+    cv.style.cursor = hoverKind ? 'grab' : 'default';
+    syncUI();
+    scheduleDraw();
+  };
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+
+  cv.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const pos = canvasPos(e);
+    const before = s2w(pos.x, pos.y);
+    const f = Math.exp(-e.deltaY * 0.0015);
+    V.scale = clamp(V.scale * f, 8, 2400);
+    const after = s2w(pos.x, pos.y);
+    V.cx += before.x - after.x;
+    V.cy += before.y - after.y;
+    scheduleDraw();
+  }, { passive: false });
+}
+
+/* ============ 面板构建 ============ */
+const TOGGLE_LIST = [
+  ['grid', '网格'], ['axes', '坐标轴'], ['axisLines', '长轴 / 实轴'],
+  ['foci', '焦点'], ['verts', '顶点'], ['center', '中心'],
+  ['asym', '渐近线'], ['directrix', '准线'], ['bRel', 'b² 关系'],
+  ['family', '同焦点曲线族'], ['pointP', '动点 P 与距离'], ['labels', '文字标注']
+];
+
+function buildToggles() {
+  const wrap = $('#toggles');
+  for (const [k, label] of TOGGLE_LIST) {
+    const el = document.createElement('label');
+    el.className = 'tg';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!S.show[k];
+    cb.addEventListener('change', () => {
+      S.show[k] = cb.checked;
+      scheduleDraw();
+      syncUI();
+    });
+    el.appendChild(cb);
+    el.appendChild(document.createTextNode(label));
+    wrap.appendChild(el);
+  }
+}
+
+function buildPresets() {
+  const wrap = $('#presets');
+  const order = ['ellipse', 'hyperbola', 'circle', 'degen', 'line', 'tilt'];
+  for (const name of order) {
+    const b = document.createElement('button');
+    b.textContent = PRESET_LABEL[name];
+    b.addEventListener('click', () => { applyPreset(name); });
+    wrap.appendChild(b);
+  }
+  const fit = document.createElement('button');
+  fit.textContent = '适应视图';
+  fit.addEventListener('click', () => { fitView(); });
+  wrap.appendChild(fit);
+  const reset = document.createElement('button');
+  reset.className = 'solid';
+  reset.textContent = '重置';
+  reset.addEventListener('click', () => {
+    S.show = { grid: true, axes: true, axisLines: true, foci: true, verts: true, center: true, asym: true, directrix: false, bRel: false, family: false, pointP: true, labels: true };
+    document.querySelectorAll('#toggles input').forEach((cb, i) => { cb.checked = !!S.show[TOGGLE_LIST[i][0]]; });
+    applyPreset('ellipse');
+  });
+  wrap.appendChild(reset);
+}
+
+function bindInputs() {
+  for (const k of FIELD_IDS) {
+    const el = document.getElementById('in-' + k);
+    if (!el) continue;
+    el.addEventListener('change', () => { applyField(k, parseFloat(el.value)); });
+    el.addEventListener('blur', () => { syncUI(); });
+  }
+}
+
+/* ============ 尺寸 ============ */
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect();
+  W = Math.max(1, Math.round(r.width));
+  H = Math.max(1, Math.round(r.height));
+  DPR = Math.min(2.5, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR);
+  cv.height = Math.round(H * DPR);
+  cv.style.width = W + 'px';
+  cv.style.height = H + 'px';
+  C = cv.getContext('2d');
+  scheduleDraw();
+  syncUI();
+}
+
+/* ============ 自检（?selftest=1 时运行） ============ */
+function runSelftest() {
+  const lines = [];
+  let pass = 0, fail = 0;
+  const ok = (name, cond, detail) => {
+    if (cond) { pass++; lines.push('PASS  ' + name); }
+    else { fail++; lines.push('FAIL  ' + name + (detail ? '  → ' + detail : '')); }
+  };
+  const snap = {
+    F1: { x: S.F1.x, y: S.F1.y }, F2: { x: S.F2.x, y: S.F2.y },
+    a: S.a, theta: S.theta, P: { t: S.P.t, branch: S.P.branch }
+  };
+  const setState = (o) => {
+    S.F1 = { x: o.F1.x, y: o.F1.y };
+    S.F2 = { x: o.F2.x, y: o.F2.y };
+    S.a = o.a;
+    S.theta = o.theta || 0;
+    S.P = { t: 0.85, branch: 1 };
+  };
+  const E = { F1: { x: -3, y: 0 }, F2: { x: 3, y: 0 }, a: 5, theta: 0 };
+  const HY = { F1: { x: -3, y: 0 }, F2: { x: 3, y: 0 }, a: 1.8, theta: 0 };
+
+  // 1. 椭圆定义
+  setState(E);
+  let G = geom();
+  let maxErr = 0;
+  for (let i = 0; i < 24; i++) {
+    const t = i / 24 * TAU;
+    const p = ptAt(G, t, 1);
+    maxErr = Math.max(maxErr, Math.abs(dist(p, S.F1) + dist(p, S.F2) - 2 * G.a));
+  }
+  ok('椭圆：|PF₁| + |PF₂| = 2a（24 点）', maxErr < 1e-9, 'maxErr=' + maxErr.toExponential(2));
+  ok('椭圆：b² = a² − c²', Math.abs(G.b * G.b - (G.a * G.a - G.c * G.c)) < 1e-9);
+
+  // 2. 双曲线定义与分支符号
+  setState(HY);
+  G = geom();
+  maxErr = 0;
+  let signErr = 0;
+  for (const br of [1, -1]) {
+    for (let i = 0; i < 24; i++) {
+      const t = i / 24 * 4;
+      const p = ptAt(G, t, br);
+      const d1 = dist(p, S.F1), d2 = dist(p, S.F2);
+      maxErr = Math.max(maxErr, Math.abs(Math.abs(d1 - d2) - 2 * G.a));
+      if (br === 1 && Math.abs((d1 - d2) - 2 * G.a) > 1e-9) signErr++;
+      if (br === -1 && Math.abs((d2 - d1) - 2 * G.a) > 1e-9) signErr++;
+    }
+  }
+  ok('双曲线：||PF₁| − |PF₂|| = 2a（两支共 48 点）', maxErr < 1e-9, 'maxErr=' + maxErr.toExponential(2));
+  ok('双曲线：两支的差符号相反', signErr === 0, 'signErr=' + signErr);
+  ok('双曲线：b² = c² − a²', Math.abs(G.b * G.b - (G.c * G.c - G.a * G.a)) < 1e-9);
+
+  // 3. 类型判定
+  const typeOf = (st, aa) => { setState(st); S.a = aa; return geom().type; };
+  ok('a > c → 椭圆', typeOf(E, 5) === 'ellipse');
+  ok('a = c → 退化线段', typeOf(E, 3) === 'degen');
+  ok('a < c → 双曲线', typeOf(E, 2) === 'hyperbola');
+  ok('a = 0, c > 0 → 中垂线', typeOf(E, 0) === 'line');
+  ok('c = 0, a > 0 → 圆', typeOf({ F1: { x: 0, y: 0 }, F2: { x: 0, y: 0 }, a: 4 }, 4) === 'circle');
+  ok('c = 0, a = 0 → 点', typeOf({ F1: { x: 0, y: 0 }, F2: { x: 0, y: 0 }, a: 0 }, 0) === 'point');
+
+  // 4. 输入联动（以最后一次操作为准）
+  setState(E);
+  applyField('b', 3);
+  G = geom();
+  ok('输入 b = 3（椭圆）后 b 保持 3 且 a = √(b²+c²)', Math.abs(G.b - 3) < 1e-9 && Math.abs(G.a - Math.sqrt(18)) < 1e-9, 'a=' + fmt(G.a, 4) + ' b=' + fmt(G.b, 4));
+  setState(E);
+  applyField('c', 4);
+  G = geom();
+  ok('输入 c = 4 后 a 不变、c = 4、焦点对称', Math.abs(G.c - 4) < 1e-9 && Math.abs(G.a - 5) < 1e-9 && Math.abs(S.F1.x + 4) < 1e-9 && Math.abs(S.F2.x - 4) < 1e-9);
+  setState(E);
+  applyField('e', 2);
+  G = geom();
+  ok('输入 e = 2 → 变为双曲线且 e = 2', G.type === 'hyperbola' && Math.abs(G.e - 2) < 1e-9, G.type + ' e=' + fmt(G.e, 4));
+  setState(E);
+  applyField('a', 1.8);
+  G = geom();
+  ok('输入 a = 1.8（< c = 3）自动变双曲线', G.type === 'hyperbola');
+  setState(HY);
+  applyField('theta', 30);
+  G = geom();
+  ok('输入 θ = 30° 后轴倾角为 30° 且 c、a 不变', Math.abs(r2d(G.theta) - 30) < 1e-9 && Math.abs(G.c - 3) < 1e-9 && Math.abs(G.a - 1.8) < 1e-9, 'θ=' + fmt(r2d(G.theta), 3));
+  setState(HY);
+  applyField('b', 100);
+  G = geom();
+  ok('双曲线输入 b > c 被夹住（a 不为负）', isFinite(G.a) && G.a >= 0 && G.b <= G.c + 1e-12);
+
+  // 5. 动点 P 严格落在曲线上
+  setState(E);
+  G = geom();
+  let pErr = 0;
+  for (let i = 0; i < 12; i++) {
+    S.P.t = i / 12 * TAU;
+    const p = pointP(G);
+    const dx = p.x - G.O.x, dy = p.y - G.O.y;
+    const lx = dx * G.u.x + dy * G.u.y, ly = dx * G.v.x + dy * G.v.y;
+    pErr = Math.max(pErr, Math.abs((lx / G.a) ** 2 + (ly / G.b) ** 2 - 1));
+  }
+  ok('椭圆：P 满足 x′²/a² + y′²/b² = 1', pErr < 1e-9, 'maxErr=' + pErr.toExponential(2));
+  setState(HY);
+  G = geom();
+  pErr = 0;
+  for (const br of [1, -1]) {
+    for (let i = 0; i < 12; i++) {
+      S.P.t = i / 12 * 4; S.P.branch = br;
+      const p = pointP(G);
+      const dx = p.x - G.O.x, dy = p.y - G.O.y;
+      const lx = dx * G.u.x + dy * G.u.y, ly = dx * G.v.x + dy * G.v.y;
+      pErr = Math.max(pErr, Math.abs((lx / G.a) ** 2 - (ly / G.b) ** 2 - 1));
+    }
+  }
+  ok('双曲线：P 满足 x′²/a² − y′²/b² = 1（两支）', pErr < 1e-9, 'maxErr=' + pErr.toExponential(2));
+
+  // 6. 拖动映射（直接调用页面真实的拖动函数）
+  const dragTo = (kind, world) => {
+    drag = { kind };
+    const s = w2s(world);
+    if (kind === 'A1' || kind === 'A2') dragVertex(s, geom());
+    else if (kind === 'B1' || kind === 'B2') dragCoVertex(s, geom());
+    else if (kind === 'F1' || kind === 'F2') dragFocus(kind, s);
+    else if (kind === 'P') setPFromWorld(geom(), world);
+    drag = null;
+  };
+
+  setState(E);
+  G = geom();
+  dragTo('A1', { x: G.O.x - 2 * G.c * G.u.x, y: G.O.y - 2 * G.c * G.u.y });
+  ok('拖顶点 A₁ 到距中心 2c → a = 2c 且焦点不动',
+    Math.abs(geom().a - 2 * G.c) < 1e-9 && Math.abs(S.F1.x + 3) < 1e-9 && Math.abs(S.F2.x - 3) < 1e-9);
+
+  setState(E);
+  dragTo('B2', { x: geom().O.x + 2 * geom().v.x, y: geom().O.y + 2 * geom().v.y });
+  {
+    const G2 = geom();
+    ok('拖共轭顶点到 b = 2（椭圆）→ a = √(b² + c²) = √13',
+      Math.abs(G2.b - 2) < 1e-9 && Math.abs(G2.a - Math.sqrt(13)) < 1e-9,
+      'a=' + fmt(G2.a, 4) + ' b=' + fmt(G2.b, 4));
+  }
+
+  setState(E);
+  dragTo('F1', { x: -4, y: 0 });
+  {
+    const G4 = geom();
+    ok('拖 F₁ → 另一焦点与 a 不动、c 变',
+      Math.abs(S.F2.x - 3) < 1e-9 && Math.abs(G4.a - 5) < 1e-9 && Math.abs(G4.c - 3.5) < 1e-9,
+      'c=' + fmt(G4.c, 4));
+  }
+
+  setState(E);
+  dragTo('F2', { x: 7, y: 0 });
+  ok('拖焦点使 c 恰好 = a → 退化为线段', geom().type === 'degen');
+  dragTo('F2', { x: 8, y: 0 });
+  ok('继续拖焦点越过 a → 自动变双曲线', geom().type === 'hyperbola');
+
+  setState(E);
+  dragTo('F1', { x: 3, y: 0 });
+  ok('把 F₁ 拖到与 F₂ 重合 → c = 0 变圆', geom().type === 'circle' && Math.abs(geom().c) < 1e-12);
+
+  // P 拖动：落点参数化后仍在曲线上，且分支跟着左右侧走
+  setState(HY);
+  dragTo('P', { x: 4, y: 3 });
+  {
+    const Gp = geom();
+    const p = pointP(Gp);
+    const dx = p.x - Gp.O.x, dy = p.y - Gp.O.y;
+    const lx = dx * Gp.u.x + dy * Gp.u.y, ly = dx * Gp.v.x + dy * Gp.v.y;
+    const res = Math.abs((lx / Gp.a) ** 2 - (ly / Gp.b) ** 2 - 1);
+    ok('拖 P 到右侧 → 落在右支上（残差 ≈ 0）', res < 1e-9 && S.P.branch === 1, 'res=' + res.toExponential(2));
+  }
+  dragTo('P', { x: -4, y: -3 });
+  ok('拖 P 到左侧 → 切到左支', S.P.branch === -1);
+
+  setState(E);
+  dragTo('P', { x: 0.2, y: 9 });
+  {
+    const Gp = geom();
+    const p = pointP(Gp);
+    const dx = p.x - Gp.O.x, dy = p.y - Gp.O.y;
+    const lx = dx * Gp.u.x + dy * Gp.u.y, ly = dx * Gp.v.x + dy * Gp.v.y;
+    const res = Math.abs((lx / Gp.a) ** 2 + (ly / Gp.b) ** 2 - 1);
+    ok('拖 P 到正上方 → 落在曲线顶部附近且严格在曲线上',
+      Math.abs(p.y - Gp.b) < 0.01 && res < 1e-9,
+      'P=(' + fmt(p.x, 4) + ',' + fmt(p.y, 4) + ') res=' + res.toExponential(2));
+  }
+
+  // 7. 双曲线采样范围覆盖视口
+  setState(HY);
+  G = geom();
+  const T = tMaxFor(G);
+  const far = ptAt(G, T, 1);
+  ok('双曲线采样终点超出视口半径', dist(far, G.O) > maxWorldRadius(G), 'T=' + fmt(T, 3));
+
+  // 7b. 回归：每支必须覆盖 t<0 的下半段（曾经只画 t≥0，下半支整段缺失）
+  setState(HY);
+  G = geom();
+  const ranges = curveRanges(G);
+  const pUp = ptAt(G, ranges[0].t1, 1), pDn = ptAt(G, ranges[0].t0, 1);
+  ok('双曲线绘制范围覆盖上下完整一支（每支 t 从 −T 到 +T）',
+    ranges.length === 2 && ranges[0].t0 < 0 && ranges[0].t1 > 0 &&
+    (pUp.y - G.O.y) * (pDn.y - G.O.y) < 0,
+    't0=' + fmt(ranges[0].t0, 2) + ' t1=' + fmt(ranges[0].t1, 2));
+  ok('双曲线两支都在采样范围内（左右各一）',
+    ranges.some((r) => r.br === 1) && ranges.some((r) => r.br === -1));
+
+  // 8. 视口变换往返
+  const pt = { x: 12.5, y: -7.25 };
+  const back = s2w(w2s(pt).x, w2s(pt).y);
+  ok('世界↔屏幕坐标往返一致', Math.abs(back.x - pt.x) < 1e-9 && Math.abs(back.y - pt.y) < 1e-9);
+
+  // 还原
+  S.F1 = snap.F1; S.F2 = snap.F2; S.a = snap.a; S.theta = snap.theta; S.P = snap.P;
+
+  const out = '自检结果：' + pass + ' 通过 / ' + fail + ' 失败\n' + lines.join('\n');
+  const pre = $('#selftest');
+  pre.hidden = false;
+  pre.textContent = out;
+  if (fail > 0) document.title = 'SELFTEST FAILED — ' + document.title;
+  console.log(out);
+  syncUI();
+  scheduleDraw();
+}
+
+/* ============ 初始化 ============ */
+function init() {
+  cv = $('#cv');
+  resize();
+  const hash = (location.hash || '').replace('#', '');
+  applyPreset(PRESETS[hash] ? hash : 'ellipse');
+  buildToggles();
+  buildPresets();
+  bindInputs();
+  bindCanvas();
+  const ro = new ResizeObserver(() => resize());
+  ro.observe(cv.parentElement);
+  window.addEventListener('hashchange', () => {
+    const h = (location.hash || '').replace('#', '');
+    if (PRESETS[h]) applyPreset(h);
+  });
+  if (location.search.indexOf('selftest') >= 0) runSelftest();
+  syncUI();
+  scheduleDraw();
+}
+
+init();
+</script>
+</body>
+</html>
